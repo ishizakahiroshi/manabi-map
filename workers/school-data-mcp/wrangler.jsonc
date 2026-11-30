@@ -1,0 +1,12 @@
+// 学校データの読み取り専用 MCP（Streamable HTTP・状態なし・認証なし）の Workers 設定。
+// 設計は adr-mcp.md（作者環境）。DATA_ORIGIN は公開 /api/v1 の取得元（値は配備側で設定する。コードに URL を固定しない）。
+// サブドメインの routes は G4 で決まるまで書かない。Durable Objects・KV・D1・R2 は使わない。
+{
+  "name": "manabi-map-school-data-mcp",
+  "main": "index.mjs",
+  "compatibility_date": "2026-09-29",
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_metrics": false,
+  "observability": { "enabled": false }
+}
