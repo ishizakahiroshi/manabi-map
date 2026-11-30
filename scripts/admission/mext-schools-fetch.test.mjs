@@ -5,6 +5,11 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   parseArgs,
   normalizePrefCode,
@@ -18,6 +23,32 @@ import {
 // 佐賀 agent が実測した MEXT D1 系西日本ファイル(..._4.csv)の SHA-256
 // (docs/local/west-japan-v0.4-incremental/blocks/block-6-kyushu-north/saga/sources.csv 記載)
 const SAGA_MEXT_D1_SHA256 = '867dfe2f14644033d5b8c85081f8cf653ee0edfdd4d0245aba17a8beec3dc36f';
+
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+test('直接起動: 空白と日本語を含むパスに置いても main が動く（引数なしなら使い方を出して終了コード 2）', () => {
+  const root = mkdtempSync(join(tmpdir(), 'mext fetch 起動-'));
+  try {
+    const files = [
+      'scripts/admission/mext-schools-fetch.mjs',
+      'scripts/admission/official-fetch.mjs',
+      'web/scripts/lib/site.mjs',
+      'web/data/site.json',
+    ];
+    for (const rel of files) {
+      mkdirSync(dirname(join(root, rel)), { recursive: true });
+      copyFileSync(join(REPO_ROOT, rel), join(root, rel));
+    }
+    const result = spawnSync(process.execPath, [join(root, 'scripts/admission/mext-schools-fetch.mjs')], {
+      encoding: 'utf8',
+      timeout: 30000,
+    });
+    assert.equal(result.status, 2, `stderr=${result.stderr}`);
+    assert.match(result.stderr, /Usage: mext-schools-fetch\.mjs/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test('parseArgs: defaults', () => {
   const args = parseArgs(['--pref', '41']);
