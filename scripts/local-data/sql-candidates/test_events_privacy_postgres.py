@@ -157,6 +157,11 @@ class EventsPrivacyTests(unittest.TestCase):
         self.insert("search", '{"unknown": "x"}', fails="events_props_allowlist")
         self.insert("compare_view", '{"prefecture": "tokyo"}', fails="events_props_allowlist")
         self.insert("search", '{"source": {"nested": 1}}', fails="events_props_allowlist")
+        # Arrays are not scalars, even when they hold only scalars or nothing.
+        self.insert("search", '{"source": ["x"]}', fails="events_props_allowlist")
+        self.insert("search", '{"source": []}', fails="events_props_allowlist")
+        self.insert("search", '{"source": [["x"]]}', fails="events_props_allowlist")
+        self.insert("search", '{"result_count": 3, "via": [1, 2]}', fails="events_props_allowlist")
         self.insert("search", '{"source": "' + "x" * 600 + '"}', fails="events_props_small")
 
     def test_purge_rolls_finished_days_into_counts_and_drops_old_raw_rows(self):

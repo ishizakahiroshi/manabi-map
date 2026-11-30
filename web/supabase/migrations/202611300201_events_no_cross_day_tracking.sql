@@ -152,7 +152,8 @@ alter table public.events
       when 'ad_click' then array['ad_slot', 'placement', 'prefecture', 'via']
       else array[]::text[]
     end)) = '{}'::jsonb
-    and not jsonb_path_exists(props, '$.* ? (@.type() == "object" || @.type() == "array")')
+    -- strict: lax mode unwraps arrays before the filter, so ["x"] and [] would pass as scalars.
+    and not jsonb_path_exists(props, 'strict $.* ? (@.type() == "object" || @.type() == "array")')
   ) not valid;
 
 alter table public.events drop constraint if exists events_props_small;
