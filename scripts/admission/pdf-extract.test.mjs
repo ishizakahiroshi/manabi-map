@@ -193,6 +193,31 @@ test('parseSchoolRows: 人数の列に小数や負の値が入った行は正常
   assert.deepEqual(quarantine.map((q) => q.reason), ['numbers_unexpected', 'numbers_unexpected'])
 })
 
+test('parseSchoolRows: 値の欄に数として読めない文字（「－」など）しか無い行は捨てずにquarantineへ落とす', () => {
+  const text = [
+    '見出し 学校名 学科等名 募集定員',
+    '　　洛　北      普通    －    －    －    －    －',
+    '　　山　城      普通    *    ―',
+  ].join('\n')
+  const { rows, quarantine } = parseSchoolRows(text, { startMarker: '学校名' })
+  assert.equal(rows.length, 0)
+  assert.deepEqual(quarantine.map((q) => q.reason), ['numbers_unparsed', 'numbers_unparsed'])
+  assert.deepEqual(quarantine.map((q) => q.line), [2, 3])
+})
+
+test('parseSchoolRows: 学校名や学科名だけの行は、数が無くてもquarantineに入れない', () => {
+  const text = [
+    '見出し 学校名 学科等名 募集定員',
+    '　　鴨　沂',
+    '普通    総合',
+    '　　山　城      普通    320    224    301    301    224    1.34',
+  ].join('\n')
+  const { rows, quarantine } = parseSchoolRows(text, { startMarker: '学校名' })
+  assert.equal(quarantine.length, 0)
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].school_name, '山城')
+})
+
 // --- エンジン選択（Task #17: PyMuPDF fallback） ---
 
 test('isPopplerTextUsable: 日本語が取れている抽出結果は採用する', () => {

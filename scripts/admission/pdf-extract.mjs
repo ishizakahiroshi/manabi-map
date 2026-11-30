@@ -123,6 +123,14 @@ function extractNumbers(text) {
   return out
 }
 
+// 学校名・学科名にあたる文字（漢字・かな・空白）。値の欄のトークンからこれを除いて何か残れば、
+// 数として読めなかった値（「－」「―」「*」など）があったとみなす。
+const NAME_CHARS_RE = /[一-龠々〆ヶぁ-んァ-ヶーゝゞ\s　]/g
+
+function hasUnreadValue(token) {
+  return extractNumbers(token).length === 0 && token.replace(NAME_CHARS_RE, '') !== ''
+}
+
 // 定員〜合格者数は人数なので 0 以上の整数のはず。倍率などが列ずれで入った行は正常行にしない。
 const HEADCOUNT_FIELDS = ['capacity', 'applicants', 'examinees', 'admitted']
 
@@ -170,8 +178,13 @@ export function parseSchoolRows(text, options = {}) {
   let currentSchool = ''
   let started = !startMarker
 
-  const finalize = (name, numbers, lineNo, rawLine) => {
-    if (numbers.length === 0) return
+  const finalize = (name, numbers, lineNo, rawLine, unread) => {
+    if (numbers.length === 0) {
+      // 値の欄に何か書いてあるのに 1 つも数として読めなかった行は、黙って捨てずに人の確認へ回す。
+      // 学校名・学科名だけの行（読む値が無い行）は今までどおり捨てる。
+      if (unread) quarantine.push({ line: lineNo, reason: 'numbers_unparsed', raw: rawLine })
+      return
+    }
     if (!name) {
       quarantine.push({ line: lineNo, reason: 'name_unresolved', raw: rawLine })
       return
@@ -206,17 +219,20 @@ export function parseSchoolRows(text, options = {}) {
 
     let pendingName = currentSchool
     let pendingNumbers = []
+    let pendingUnread = false
     for (const token of tokens) {
       if (isNameCandidate(token, anchorRegex)) {
-        finalize(pendingName, pendingNumbers, i + 1, line)
+        finalize(pendingName, pendingNumbers, i + 1, line, pendingUnread)
         pendingName = token.replaceAll(/[\s　]/g, '')
         currentSchool = pendingName
         pendingNumbers = []
+        pendingUnread = false
       } else {
         pendingNumbers.push(...extractNumbers(token))
+        if (hasUnreadValue(token)) pendingUnread = true
       }
     }
-    finalize(pendingName, pendingNumbers, i + 1, line)
+    finalize(pendingName, pendingNumbers, i + 1, line, pendingUnread)
   }
 
   return { rows, quarantine }
