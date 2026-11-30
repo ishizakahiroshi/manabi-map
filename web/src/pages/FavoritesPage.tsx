@@ -31,8 +31,11 @@ export function FavoritesPage({ userData }: Props) {
   const [familyOpen, setFamilyOpen] = useState(false)
 
   const dataCount = useMemo(() => countMyData({ favorites, notes, mine }), [favorites, notes, mine])
+  // 学校一覧が届く前・取得失敗のときに書き出すと、全件の校名が引けないまま出力される
+  const schoolsReady = !schoolsLoading && !schoolsError
 
   const handleExport = () => {
+    if (!schoolsReady) return
     try {
       downloadMyData(schools, { favorites, notes, mine })
       toast(t('favorites.exportDone'))
@@ -164,11 +167,17 @@ export function FavoritesPage({ userData }: Props) {
         </button>
 
         <div className="mydata-export">
-          <button className="cta secondary" onClick={handleExport} disabled={dataCount === 0}>
+          <button className="cta secondary" onClick={handleExport} disabled={dataCount === 0 || !schoolsReady}>
             ⬇ {t('favorites.export')}
           </button>
           <p className="mydata-note">
-            {dataCount === 0 ? t('favorites.exportNoteEmpty') : t('favorites.exportNote', { count: dataCount })}
+            {dataCount === 0
+              ? t('favorites.exportNoteEmpty')
+              : schoolsLoading
+                ? t('savedSchool.loading')
+                : schoolsError
+                  ? t('savedSchool.failed')
+                  : t('favorites.exportNote', { count: dataCount })}
           </p>
         </div>
       </main>
