@@ -123,9 +123,10 @@ function extractNumbers(text) {
   return out
 }
 
-// 学校名・学科名にあたる文字（漢字・かな・空白）。値の欄のトークンからこれを除いて何か残れば、
+// 学校名・学科名にあたる文字（漢字・かな・空白に加え、学科名に使われるかっこ・中黒・英字。
+// 例: 「普通（単位制）」「情報・ビジネス」「ＩＴ科」）。値の欄のトークンからこれを除いて何か残れば、
 // 数として読めなかった値（「－」「―」「*」など）があったとみなす。
-const NAME_CHARS_RE = /[一-龠々〆ヶぁ-んァ-ヶーゝゞ\s　]/g
+const NAME_CHARS_RE = /[一-龠々〆ヶぁ-んァ-ヶーゝゞ\s　（）()【】「」・･A-Za-zＡ-Ｚａ-ｚ]/g
 
 function hasUnreadValue(token) {
   return extractNumbers(token).length === 0 && token.replace(NAME_CHARS_RE, '') !== ''

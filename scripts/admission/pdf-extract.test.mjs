@@ -218,6 +218,33 @@ test('parseSchoolRows: 学校名や学科名だけの行は、数が無くても
   assert.equal(rows[0].school_name, '山城')
 })
 
+test('parseSchoolRows: かっこ・中黒・英字を含む学科名だけの行も、数が無ければquarantineに入れない', () => {
+  const text = [
+    '見出し 学校名 学科等名 募集定員',
+    '　　鴨　沂',
+    '普通（単位制）',
+    '情報・ビジネス',
+    'ＩＴ科',
+    'IT(情報)科',
+    '　　山　城      普通    320    224    301    301    224    1.34',
+  ].join('\n')
+  const { rows, quarantine } = parseSchoolRows(text, { startMarker: '学校名' })
+  assert.deepEqual(quarantine, [])
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].school_name, '山城')
+})
+
+test('parseSchoolRows: かっこ・中黒・英字と並んでも、値の欄の「－」などはquarantineへ落とす', () => {
+  const text = [
+    '見出し 学校名 学科等名 募集定員',
+    '　　洛　北      普通（単位制）    －    －    －',
+    '　　山　城      情報・ビジネス    ―',
+  ].join('\n')
+  const { rows, quarantine } = parseSchoolRows(text, { startMarker: '学校名' })
+  assert.equal(rows.length, 0)
+  assert.deepEqual(quarantine.map((q) => q.reason), ['numbers_unparsed', 'numbers_unparsed'])
+})
+
 // --- エンジン選択（Task #17: PyMuPDF fallback） ---
 
 test('isPopplerTextUsable: 日本語が取れている抽出結果は採用する', () => {
