@@ -380,6 +380,8 @@ async function handleMessage(msg, env, now) {
   }
   const isNotification = msg.id === undefined
   if (isNotification) return null
+  if (!(typeof msg.id === 'string' && msg.id.length <= 128) && !Number.isSafeInteger(msg.id)) return rpcError(null, -32600, 'Invalid Request')
+  if (msg.method.length > 64) return rpcError(msg.id, -32601, 'Method not found')
   switch (msg.method) {
     case 'initialize': {
       const asked = msg.params?.protocolVersion
@@ -414,6 +416,21 @@ async function handleMessage(msg, env, now) {
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
 const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), { status, headers: { ...JSON_HEADERS, ...extra } })
 
+// レート制限は Cloudflare の Rate Limiting binding（env.RATE_LIMITER）に任せる。
+// キーは固定の文字列 1 つだけで、IP・User-Agent・問い合わせ内容は読まず、保存もしない。
+// binding が無い環境（テスト・手元）や binding が失敗したときは素通しにする。
+const RATE_LIMIT_KEY = 'school-data-mcp'
+async function isRateLimited(env) {
+  const limiter = env?.RATE_LIMITER
+  if (!limiter || typeof limiter.limit !== 'function') return false
+  try {
+    const { success } = await limiter.limit({ key: RATE_LIMIT_KEY })
+    return success === false
+  } catch {
+    return false
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
@@ -421,6 +438,10 @@ export default {
     if (request.method !== 'POST') {
       return new Response('Method Not Allowed', { status: 405, headers: { allow: 'POST', 'cache-control': 'no-store' } })
     }
+    // 宣言された長さが上限を超えるなら、本文を読まずに断る。
+    const declared = Number(request.headers.get('content-length'))
+    if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return json(rpcError(null, -32600, 'Request too large'), 413)
+    if (await isRateLimited(env)) return json(rpcError(null, -32000, 'Too many requests'), 429, { 'retry-after': '60' })
     const raw = await request.text()
     if (new TextEncoder().encode(raw).length > MAX_BODY_BYTES) return json(rpcError(null, -32600, 'Request too large'), 413)
     let body
