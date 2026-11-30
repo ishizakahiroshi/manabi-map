@@ -11,6 +11,8 @@ export interface Summary {
     clicks: number
     impressions: number
     avgPosition: number | null
+    /** Day the Search Console tiles describe; GSC lags a few days behind the other tiles. */
+    gscDate: string | null
     visits: number
     usersTotal: number
     favoritesTotal: number
