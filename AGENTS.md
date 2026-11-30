@@ -11,21 +11,16 @@
 
 作者環境では以下の専用 skill が用意されている（詳細は `CLAUDE.md` と `docs/reference_manabi-map-operating-rules.md` の索引）:
 
-- `manabi-map-deploy` — 本番反映全体（versioned / no-tag、backup → migration → データ投入 → 検証 → main マージ → 条件付きタグ）
-- `manabi-map-add-prefecture` — 新県データ投入（schools SQL + deviation SQL + 校パターン再分類）
-- `supabase-migrate` — Supabase 本番 migration 適用（Docker 不要）
-- `taxonomy-refactor` — 分類列の master + FK + trigger 化 refactor
+- `manabi-map-deploy` — 本番の各入口の Cloudflare Workers の配備（version upload → 検収 → 同じ version を 100% → 公開 URL の検収 → 戻し方の固定）と、配備を伴わない公開 main の更新。手元からオーナーの承認ごとに行う
+- `manabi-map-add-prefecture` — 新県データ投入
+
+Supabase は削除済みで、DB の backup・migration の工程は無い。旧ログインと Supabase を再開しない。
 
 skill が使えない環境では `CLAUDE.md` の索引から `docs/reference_manabi-map-operating-rules.md` と対象コードを辿る。
 
 ## Non-negotiables (full detail in CLAUDE.md)
 
-<!-- TODO: プロジェクト固有の絶対ルールを 2〜4 個。例:
-- 実データ（PII・本番 ID・トークン）は絶対にコミットしない
-- 既定は dry-run。実操作は明示フラグ必須
-- 公開 fixture はダミーのみ
--->
-
+- 運営者のサーバーに利用者の個人の情報を置かない。記録は利用者の端末にだけ保存し、アカウントとログインを持たない（詳細は `docs/reference_manabi-map-operating-rules.md`）
 - 公開 fixture（テストデータ・サンプル設定・例示プロンプト）は実値ではなく **最初から合成データで書く**。動作確認の実値を fixture に化石化しない
 - 公開ファイル（README/CLAUDE.md/AGENTS.md/src/**）の新規作成・大改訂時は、**コミット前に外部 KB の表示名列で grep し、ヒットがあればマスク or 一般化する**。手で実行する場合: `npx doxguard scan --staged --block --strict`。pre-commit hook（layer 2）が自動で走るが、書く瞬間の自問が一次防御
 - 本リポジトリへのコミット・ビルド・公開はユーザー指示があるまで実行しない（house 標準）
