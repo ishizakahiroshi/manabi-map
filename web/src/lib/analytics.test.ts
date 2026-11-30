@@ -51,10 +51,29 @@ describe('分析用セッション ID', () => {
     expect(ANALYTICS_SESSION_STORAGE_KEY).toBe('mm_session_id')
   })
 
-  it('保存済みの ID をそのまま使う（同じ利用者の中では変えない）', () => {
-    stubStorage([[ANALYTICS_SESSION_STORAGE_KEY, '00000000-0000-4000-8000-000000000001']])
-    expect(getAnalyticsSessionId()).toBe('00000000-0000-4000-8000-000000000001')
-    expect(getAnalyticsSessionId()).toBe('00000000-0000-4000-8000-000000000001')
+  it('保存済みの ID をその日（JST）の間はそのまま使う', () => {
+    const now = new Date('2026-12-01T03:00:00Z') // JST 2026-12-01 12:00
+    stubStorage([[ANALYTICS_SESSION_STORAGE_KEY, '20261201-00000000-0000-4000-8000-000000000001']])
+    expect(getAnalyticsSessionId(now)).toBe('20261201-00000000-0000-4000-8000-000000000001')
+    expect(getAnalyticsSessionId(now)).toBe('20261201-00000000-0000-4000-8000-000000000001')
+  })
+
+  it('JST の日付が変わったら別の ID を発行する（日をまたいで同じ ID を使わない）', () => {
+    const store = stubStorage()
+    const before = getAnalyticsSessionId(new Date('2026-12-01T14:59:00Z')) // JST 12/01 23:59
+    const after = getAnalyticsSessionId(new Date('2026-12-01T15:00:00Z')) // JST 12/02 00:00
+    expect(before.startsWith('20261201-')).toBe(true)
+    expect(after.startsWith('20261202-')).toBe(true)
+    expect(after.slice(9)).not.toBe(before.slice(9))
+    expect(store.get(ANALYTICS_SESSION_STORAGE_KEY)).toBe(after)
+  })
+
+  it('日付の無い以前の形式の ID は使い続けず、作り直す', () => {
+    const store = stubStorage([[ANALYTICS_SESSION_STORAGE_KEY, '00000000-0000-4000-8000-000000000001']])
+    const id = getAnalyticsSessionId(new Date('2026-12-01T03:00:00Z'))
+    expect(id).not.toContain('00000000-0000-4000-8000-000000000001')
+    expect(id.startsWith('20261201-')).toBe(true)
+    expect(store.get(ANALYTICS_SESSION_STORAGE_KEY)).toBe(id)
   })
 
   it('未発行なら発行して保存する（events.session_id の 64 文字制約に収まる）', () => {
@@ -154,6 +173,21 @@ describe('via: google-ads の props 付与（sendEvent・plan_ads-trial-google-s
     expect(mocks.insert).toHaveBeenCalledWith(
       expect.objectContaining({ props: { prefecture: 'tokyo', via: 'google-ads' } }),
     )
+  })
+
+  it('ログイン中でも利用者 ID を送らない', async () => {
+    stubStorage()
+    stubSessionStorage()
+    mocks.getSession.mockResolvedValue({ data: { session: { user: { id: '30000000-0000-4000-8000-000000000001' } } } })
+    mocks.insert.mockResolvedValue({ error: null })
+
+    trackEvent('detail_open', { school_id: '10000000-0000-4000-8000-000000000001' })
+    await settle()
+
+    expect(mocks.insert).toHaveBeenCalledTimes(1)
+    const row = mocks.insert.mock.calls[0][0] as Record<string, unknown>
+    expect('user_id' in row).toBe(false)
+    expect(JSON.stringify(row)).not.toContain('30000000-0000-4000-8000-000000000001')
   })
 
   it('広告経由の印が無い時は via を付けない', async () => {
