@@ -27,7 +27,7 @@
  * （実測材料の tmp/kyoto-pdf/*.txt はこの経路で読む）。
  *
  * 出力: school_name,capacity,applicants,examinees,admitted,ratio,source_line_range のCSV。
- * 未解決行（学校名アンカーが確定しない等）は `<out>` と同じディレクトリの
+ * 未解決行（学校名アンカーが確定しない・人数の列に整数でない値が入った等）は `<out>` と同じディレクトリの
  * `quarantine.csv` に raw_line と reason で出力する。
  *
  * 本toolはDBへ接続しない。抽出結果の採否・投入は別途人間が確認する。
@@ -104,10 +104,30 @@ function mergeSingleCharTokens(tokens) {
   return out
 }
 
+// 入試PDFは人数を全角数字（「２４０」「１，２４０」）で書くことが多い。NUM_RE は半角だけを拾うので、
+// 数値の判定へ回す側だけ全角の数字・カンマ・ピリオドを半角へ置き換える。NFKC は丸数字（①→1）まで
+// 数字にしてしまうので使わない。学校名の判定には元のトークンを使う。
+const FULLWIDTH_NUMERIC_RE = /[０-９，．]/g
+
+function toHalfwidthNumeric(text) {
+  return text.replace(FULLWIDTH_NUMERIC_RE, (ch) => {
+    if (ch === '，') return ','
+    if (ch === '．') return '.'
+    return String.fromCharCode(ch.charCodeAt(0) - 0xfee0)
+  })
+}
+
 function extractNumbers(text) {
   const out = []
-  for (const match of text.matchAll(NUM_RE)) out.push(Number(match[0].replaceAll(',', '')))
+  for (const match of toHalfwidthNumeric(text).matchAll(NUM_RE)) out.push(Number(match[0].replaceAll(',', '')))
   return out
+}
+
+// 定員〜合格者数は人数なので 0 以上の整数のはず。倍率などが列ずれで入った行は正常行にしない。
+const HEADCOUNT_FIELDS = ['capacity', 'applicants', 'examinees', 'admitted']
+
+function isHeadcount(value) {
+  return value === null || (Number.isInteger(value) && value >= 0)
 }
 
 // 数値列 → capacity/applicants/examinees/admitted/ratio のマッピング。
@@ -157,7 +177,7 @@ export function parseSchoolRows(text, options = {}) {
       return
     }
     const map = { ...defaultColumnMap(numbers), ...columnOverrides }
-    rows.push({
+    const row = {
       school_name: name,
       capacity: pick(numbers, map.capacity),
       applicants: pick(numbers, map.applicants),
@@ -165,7 +185,12 @@ export function parseSchoolRows(text, options = {}) {
       admitted: pick(numbers, map.admitted),
       ratio: pick(numbers, map.ratio),
       source_line_range: `${lineNo}-${lineNo}`,
-    })
+    }
+    if (!HEADCOUNT_FIELDS.every((field) => isHeadcount(row[field]))) {
+      quarantine.push({ line: lineNo, reason: 'numbers_unexpected', raw: rawLine })
+      return
+    }
+    rows.push(row)
   }
 
   for (let i = 0; i < lines.length; i++) {
