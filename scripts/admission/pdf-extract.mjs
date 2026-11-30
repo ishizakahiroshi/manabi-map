@@ -123,13 +123,20 @@ function extractNumbers(text) {
   return out
 }
 
-// 学校名・学科名にあたる文字（漢字・かな・空白に加え、学科名に使われるかっこ・中黒・英字。
-// 例: 「普通（単位制）」「情報・ビジネス」「ＩＴ科」）。値の欄のトークンからこれを除いて何か残れば、
+// 学校名・学科名にあたる文字（漢字・かな・空白）。値の欄のトークンからこれを除いて何か残れば、
 // 数として読めなかった値（「－」「―」「*」など）があったとみなす。
-const NAME_CHARS_RE = /[一-龠々〆ヶぁ-んァ-ヶーゝゞ\s　（）()【】「」・･A-Za-zＡ-Ｚａ-ｚ]/g
+const NAME_CHARS_RE = /[一-龠々〆ヶぁ-んァ-ヶーゝゞ\s　]/g
+// 学科名に使われるかっこ・中黒・英字（例: 「普通（単位制）」「情報・ビジネス」「ＩＴ科」）。
+// 漢字かかなを 1 字以上含むトークンに限って名前の文字として扱う。英字・中黒・かっこだけの欄
+// （非公表を表す「x」や「・」など）は値の欄なので、数として読めなかった値として残す。
+const NAME_EXTRA_CHARS_RE = /[（）()【】「」・･A-Za-zＡ-Ｚａ-ｚ]/g
+const NAME_LETTER_RE = /[一-龠々〆ヶぁ-んァ-ヶ]/
 
 function hasUnreadValue(token) {
-  return extractNumbers(token).length === 0 && token.replace(NAME_CHARS_RE, '') !== ''
+  if (extractNumbers(token).length > 0) return false
+  let rest = token.replace(NAME_CHARS_RE, '')
+  if (NAME_LETTER_RE.test(token)) rest = rest.replace(NAME_EXTRA_CHARS_RE, '')
+  return rest !== ''
 }
 
 // 定員〜合格者数は人数なので 0 以上の整数のはず。倍率などが列ずれで入った行は正常行にしない。

@@ -245,6 +245,24 @@ test('parseSchoolRows: かっこ・中黒・英字と並んでも、値の欄の
   assert.deepEqual(quarantine.map((q) => q.reason), ['numbers_unparsed', 'numbers_unparsed'])
 })
 
+test('parseSchoolRows: 漢字・かなを含まない英字・中黒・かっこだけの値の欄は、学科名とみなさずquarantineへ落とす', () => {
+  const cells = ['x', 'X', 'ｘ', 'NA', '・', '･', '（　）', '()', '「」']
+  const text = [
+    '見出し 学校名 学科等名 募集定員',
+    ...cells.map((cell) => `　　洛　北      普通    ${cell}    ${cell}    ${cell}`),
+  ].join('\n')
+  const { rows, quarantine } = parseSchoolRows(text, { startMarker: '学校名' })
+  assert.equal(rows.length, 0)
+  assert.deepEqual(
+    quarantine.map((q) => q.reason),
+    cells.map(() => 'numbers_unparsed'),
+  )
+  assert.deepEqual(
+    quarantine.map((q) => q.line),
+    cells.map((_, index) => index + 2),
+  )
+})
+
 // --- エンジン選択（Task #17: PyMuPDF fallback） ---
 
 test('isPopplerTextUsable: 日本語が取れている抽出結果は採用する', () => {
