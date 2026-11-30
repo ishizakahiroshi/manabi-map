@@ -106,22 +106,31 @@ test('応答サイズの上限: 大きすぎる応答は response_too_large で�
   assert.equal(r.content[0].text.length < 1000, true)
 })
 
-test('レート制限: binding が拒否したら 429、通すなら通常応答、無い・壊れていれば素通し、キーに利用者の情報を使わない', async () => {
-  const keys = []
-  const deny = { limit: async (o) => (keys.push(o), { success: false }) }
-  const allow = { limit: async (o) => (keys.push(o), { success: true }) }
-  const denied = await post({ jsonrpc: '2.0', id: 1, method: 'ping' }, { ...env, RATE_LIMITER: deny }, { headers: { 'cf-connecting-ip': '203.0.113.9', 'user-agent': 'synthetic-agent' } })
+test('レート制限: 利用者ごと（IP と日付の hash）と全体の非常止めの 2 段。拒否で 429、無い・壊れていれば素通し、IP・UA をそのまま渡さない', async () => {
+  const perKeys = []
+  const globalKeys = []
+  const per = (ok) => ({ limit: async (o) => (perKeys.push(o), { success: ok }) })
+  const glob = (ok) => ({ limit: async (o) => (globalKeys.push(o), { success: ok }) })
+  const from = (ip) => ({ headers: { 'cf-connecting-ip': ip, 'user-agent': 'synthetic-agent' } })
+  const ping = { jsonrpc: '2.0', id: 1, method: 'ping' }
+  const denied = await post(ping, { ...env, RATE_LIMITER: per(false), RATE_LIMITER_GLOBAL: glob(true) }, from('203.0.113.9'))
   assert.equal(denied.status, 429)
   assert.equal(denied.headers.get('retry-after'), '60')
-  assert.equal((await post({ jsonrpc: '2.0', id: 1, method: 'ping' }, { ...env, RATE_LIMITER: allow })).status, 200)
-  assert.equal((await post({ jsonrpc: '2.0', id: 1, method: 'ping' })).status, 200)
+  assert.equal((await post(ping, { ...env, RATE_LIMITER: per(true), RATE_LIMITER_GLOBAL: glob(false) }, from('203.0.113.9'))).status, 429)
+  assert.equal((await post(ping, { ...env, RATE_LIMITER: per(true), RATE_LIMITER_GLOBAL: glob(true) }, from('203.0.113.10'))).status, 200)
+  assert.equal((await post(ping)).status, 200)
   const broken = { limit: async () => { throw new Error('down') } }
-  assert.equal((await post({ jsonrpc: '2.0', id: 1, method: 'ping' }, { ...env, RATE_LIMITER: broken })).status, 200)
-  assert.equal(keys.length, 2)
-  for (const k of keys) {
+  assert.equal((await post(ping, { ...env, RATE_LIMITER: broken, RATE_LIMITER_GLOBAL: broken }, from('203.0.113.9'))).status, 200)
+  assert.equal(perKeys.length, 3)
+  assert.equal(globalKeys.length, 2)
+  // 同じ IP・同じ日は同じ鍵、別の IP は別の鍵（1 人の大量アクセスで他の人まで止めない）。
+  assert.equal(perKeys[0].key, perKeys[1].key)
+  assert.notEqual(perKeys[0].key, perKeys[2].key)
+  for (const k of [...perKeys, ...globalKeys]) {
     assert.deepEqual(Object.keys(k), ['key'])
     assert.equal(/203\.0\.113|synthetic-agent/.test(JSON.stringify(k)), false)
   }
+  assert.equal(new Set(globalKeys.map((k) => k.key)).size, 1)
 })
 
 test('ログ: 問い合わせの内容を一切出力しない（console を捕まえる）', async () => {

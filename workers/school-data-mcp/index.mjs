@@ -416,19 +416,31 @@ async function handleMessage(msg, env, now) {
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
 const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), { status, headers: { ...JSON_HEADERS, ...extra } })
 
-// レート制限は Cloudflare の Rate Limiting binding（env.RATE_LIMITER）に任せる。
-// キーは固定の文字列 1 つだけで、IP・User-Agent・問い合わせ内容は読まず、保存もしない。
-// binding が無い環境（テスト・手元）や binding が失敗したときは素通しにする。
-const RATE_LIMIT_KEY = 'school-data-mcp'
-async function isRateLimited(env) {
-  const limiter = env?.RATE_LIMITER
-  if (!limiter || typeof limiter.limit !== 'function') return false
+// レート制限は Cloudflare の Rate Limiting binding に任せる。2 段にする（2026-12-01、全体 1 本の鍵だと
+// 1 人の大量アクセスで全員が止まる、という自動のセキュリティ点検の指摘で利用者ごとの段を足した）。
+// - RATE_LIMITER: 利用者ごと。鍵は送信元 IP と UTC の日付を SHA-256 にかけた先頭 16 桁。IP そのものは渡さず、
+//   保存も記録もしない。日付で鍵が変わるので、日をまたいで同じ人を追える形にならない。
+// - RATE_LIMITER_GLOBAL: 全体の非常止め（上限は高め）。鍵は固定。
+// User-Agent・問い合わせ内容は読まない。binding が無い環境（テスト・手元）や失敗したときは素通しにする。
+const GLOBAL_RATE_LIMIT_KEY = 'school-data-mcp'
+async function clientRateKey(request, now) {
+  const ip = request.headers.get('cf-connecting-ip') || 'unknown'
+  const day = new Date(now).toISOString().slice(0, 10)
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${ip}|${day}`))
+  return Array.from(new Uint8Array(digest).slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+async function limitOnce(limiter, key) {
   try {
-    const { success } = await limiter.limit({ key: RATE_LIMIT_KEY })
+    const { success } = await limiter.limit({ key })
     return success === false
   } catch {
     return false
   }
+}
+const usable = (limiter) => Boolean(limiter) && typeof limiter.limit === 'function'
+async function isRateLimited(request, env, now) {
+  if (usable(env?.RATE_LIMITER) && (await limitOnce(env.RATE_LIMITER, await clientRateKey(request, now)))) return true
+  return usable(env?.RATE_LIMITER_GLOBAL) && limitOnce(env.RATE_LIMITER_GLOBAL, GLOBAL_RATE_LIMIT_KEY)
 }
 
 export default {
@@ -441,7 +453,7 @@ export default {
     // 宣言された長さが上限を超えるなら、本文を読まずに断る。
     const declared = Number(request.headers.get('content-length'))
     if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return json(rpcError(null, -32600, 'Request too large'), 413)
-    if (await isRateLimited(env)) return json(rpcError(null, -32000, 'Too many requests'), 429, { 'retry-after': '60' })
+    if (await isRateLimited(request, env, Date.now())) return json(rpcError(null, -32000, 'Too many requests'), 429, { 'retry-after': '60' })
     const raw = await request.text()
     if (new TextEncoder().encode(raw).length > MAX_BODY_BYTES) return json(rpcError(null, -32600, 'Request too large'), 413)
     let body
