@@ -20,11 +20,11 @@ function readLegal(doc: string): string {
 
 function render(body: string): string {
   return renderToStaticMarkup(
-    createElement(markdownRuntime.Markdown, {
-      remarkPlugins: [markdownRuntime.remarkGfm],
-      ...legalMarkdownOptions,
-      children: body,
-    }),
+    createElement(
+      markdownRuntime.Markdown,
+      { remarkPlugins: [markdownRuntime.remarkGfm], ...legalMarkdownOptions },
+      body,
+    ),
   )
 }
 
