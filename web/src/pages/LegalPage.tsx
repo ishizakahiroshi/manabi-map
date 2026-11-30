@@ -3,7 +3,7 @@ import { getMarkdownRuntime, loadMarkdownRuntime } from '../lib/markdownRuntime'
 import { useI18n } from '../contexts/I18nContext'
 import { useGoBack } from '../hooks/useGoBack'
 import { getInitialData } from '../lib/initialData'
-import { sanitizeLegalHref } from '../lib/legalUrl'
+import { legalMarkdownOptions } from '../lib/legalMarkdownComponents'
 
 interface Props {
   doc: 'terms' | 'privacy' | 'third-party' | 'deviation-methodology'
@@ -98,21 +98,7 @@ export function LegalPage({ doc }: Props) {
         {body != null && markdown != null && (
           <markdown.Markdown
             remarkPlugins={[markdown.remarkGfm]}
-            components={{
-              a: ({ href, children, ...rest }) => {
-                const { safe, isExternal } = sanitizeLegalHref(href)
-                return (
-                  <a
-                    href={safe}
-                    target={isExternal ? '_blank' : undefined}
-                    rel={isExternal ? 'noopener noreferrer' : undefined}
-                    {...rest}
-                  >
-                    {children}
-                  </a>
-                )
-              },
-            }}
+            {...legalMarkdownOptions}
           >
             {body}
           </markdown.Markdown>
