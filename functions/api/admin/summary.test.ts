@@ -95,6 +95,36 @@ test('summary keeps the newest row for Search Console tiles when it already has 
   assert.equal(body.tiles.delta.clicks, Number(rows[13].gsc_clicks) - Number(rows[6].gsc_clicks))
 })
 
+test('summary series keep pending Search Console days as null, not 0', async (t) => {
+  const rows = syntheticRows(3)
+  mockSupabase(t, rows)
+
+  const response = await onRequestGet(context(7))
+  const body = await response.json() as {
+    series: { dates: string[]; clicks: (number | null)[]; impressions: (number | null)[]; visits: number[] }
+  }
+
+  // The window is rows[7..13]; rows[11..13] have no GSC values yet.
+  assert.deepEqual(body.series.dates, rows.slice(7).map((row) => row.snapshot_date))
+  assert.deepEqual(body.series.clicks, rows.slice(7).map((row) => row.gsc_clicks))
+  assert.deepEqual(body.series.impressions, rows.slice(7).map((row) => row.gsc_impressions))
+  assert.deepEqual(body.series.clicks.slice(-3), [null, null, null])
+  // A real 0 stays 0, and Cloudflare is not delayed.
+  assert.deepEqual(body.series.visits, rows.slice(7).map((row) => row.cf_visits))
+})
+
+test('summary series keep a real 0 click day as 0', async (t) => {
+  const rows = syntheticRows(0)
+  rows[12] = { ...rows[12], gsc_clicks: 0, gsc_impressions: 0 }
+  mockSupabase(t, rows)
+
+  const response = await onRequestGet(context(7))
+  const body = await response.json() as { series: { clicks: (number | null)[]; impressions: (number | null)[] } }
+
+  assert.equal(body.series.clicks.at(-2), 0)
+  assert.equal(body.series.impressions.at(-2), 0)
+})
+
 test('summary reports no Search Console date when no row in the window has GSC data', async (t) => {
   const rows = syntheticRows(14)
   mockSupabase(t, rows)

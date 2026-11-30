@@ -25,8 +25,9 @@ export interface Summary {
   }
   series: {
     dates: string[]
-    clicks: number[]
-    impressions: number[]
+    /** null = Search Console has not finalised that day yet (missing, not 0). */
+    clicks: (number | null)[]
+    impressions: (number | null)[]
     visits: number[]
     newUsers: number[]
   }
