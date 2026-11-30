@@ -47,7 +47,9 @@ export function LegalPage({ doc }: Props) {
     return () => {
       alive = false
     }
-  }, [markdown])
+    // doc も入れる: 読み込みに失敗したあと別の文書へ移ったら、描画器を取り直す
+    // （入れないと下の effect が error を消したまま「読み込み中」で止まる）。
+  }, [markdown, doc])
 
   const title =
     doc === 'terms'
