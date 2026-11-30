@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
@@ -150,10 +150,14 @@ export function FamilyJoinPage() {
   const urlInvite = readInviteFromUrl(routerLocation.search, routerLocation.hash)
   const urlInviteSource = urlInvite?.source ?? null
   const token = urlInvite?.token || readPendingToken(durableUserId)
+  // 受諾の成否や確認の失敗が出たあとは、退避トークンを消して token が空になっても
+  // 結果の画面を「招待リンクが正しくありません」で上書きしない（ログイン往復で
+  // URL に token が無い経路では、token は退避分だけから読まれるため）。
+  const settledRef = useRef(false)
 
   useEffect(() => {
     if (!token) {
-      setStatus('no-token')
+      if (!settledRef.current) setStatus('no-token')
       return
     }
     // 匿名セッションの UUID はログイン往復で変わり得るため、実ログイン時だけ
@@ -180,6 +184,7 @@ export function FamilyJoinPage() {
         if (cancelled) return
         console.error('preview invite failed:', (err as Error)?.message)
         // 受諾していないので、使えない招待トークンは端末に残さない。
+        settledRef.current = true
         clearPendingToken()
         setStatus('invalid')
       }
@@ -202,6 +207,7 @@ export function FamilyJoinPage() {
       setStatus('error')
     } finally {
       // 成功・失敗を問わず、受諾処理が終わったトークンを端末に残さない。
+      settledRef.current = true
       clearPendingToken()
     }
   }, [token, acceptInvite, navigate])
