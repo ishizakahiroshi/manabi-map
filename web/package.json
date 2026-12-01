@@ -15,6 +15,7 @@
     "lint": "node scripts/lint.mjs",
     "test": "vitest run && pnpm test:static && pnpm test:functions && pnpm test:school-source && pnpm test:local-data && pnpm test:transit",
     "test:transit": "node --test \"../scripts/transit/**/*.test.ts\"",
+    "transit:batch": "node ../scripts/transit/run-batch.ts",
     "test:local-data": "python -B -m unittest discover -s ../scripts/local-data -p \"test_*.py\"",
     "test:restore": "python -B -m unittest discover -s ../scripts/local-data -p \"test_restore_*.py\"",
     "test:school-source": "tsx --test scripts/lib/school-source.test.mjs scripts/gen-schools-json-isolated.test.mjs scripts/school-publish-gate.test.mjs scripts/school-cutover-integration.test.mjs",
