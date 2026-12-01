@@ -98,9 +98,9 @@ async function rpc(method, params, id = 1, e = env) {
 }
 const call = async (name, args, e = env) => (await rpc('tools/call', { name, arguments: args }, 1, e)).body.result
 
-test('tools/list は 4 ツールを返し、すべて readOnlyHint', async () => {
+test('tools/list は 5 ツールを返し、すべて readOnlyHint', async () => {
   const { body } = await rpc('tools/list')
-  assert.deepEqual(body.result.tools.map((t) => t.name), ['search_schools', 'get_school', 'get_admission_stats', 'compare_schools'])
+  assert.deepEqual(body.result.tools.map((t) => t.name), ['search_schools', 'get_school', 'get_admission_stats', 'compare_schools', 'get_reach'])
   for (const tool of body.result.tools) {
     assert.equal(tool.annotations.readOnlyHint, true)
     assert.equal(tool.inputSchema.additionalProperties, false)
