@@ -153,6 +153,116 @@ test('parseSchoolRows: --columns相当のオプションで列マッピングを
   assert.equal(row.ratio, 1.58)
 })
 
+test('parseSchoolRows: 全角数字の人数列も数値として読む', () => {
+  const text = [
+    '見出し 学校名 学科等名 募集定員',
+    '　　山　城      普通    ２４０    ２００    ２８０    ２７５    ２４０    1.17',
+  ].join('\n')
+  const { rows, quarantine } = parseSchoolRows(text, { startMarker: '学校名' })
+  assert.equal(quarantine.length, 0)
+  assert.equal(rows.length, 1)
+  const [row] = rows
+  assert.equal(row.school_name, '山城')
+  assert.equal(row.capacity, 240)
+  assert.equal(row.applicants, 280)
+  assert.equal(row.examinees, 275)
+  assert.equal(row.admitted, 240)
+  assert.equal(row.ratio, 1.17)
+})
+
+test('parseSchoolRows: 全角のカンマ・小数点も数値として読む', () => {
+  const text = [
+    '見出し 学校名 学科等名 募集定員',
+    '　　鴨　沂      普通    １，２４０    １６８    ２６５    ２６５    １６８    １．５８',
+  ].join('\n')
+  const { rows } = parseSchoolRows(text, { startMarker: '学校名' })
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].capacity, 1240)
+  assert.equal(rows[0].ratio, 1.58)
+})
+
+test('parseSchoolRows: 人数の列に小数や負の値が入った行は正常行にせずquarantineへ落とす', () => {
+  const text = [
+    '見出し 学校名 学科等名 募集定員',
+    '　　洛　北      普通    1.17',
+    '　　山　城      普通    320    224    -5    301    224    1.34',
+  ].join('\n')
+  const { rows, quarantine } = parseSchoolRows(text, { startMarker: '学校名' })
+  assert.equal(rows.length, 0)
+  assert.equal(quarantine.length, 2)
+  assert.deepEqual(quarantine.map((q) => q.reason), ['numbers_unexpected', 'numbers_unexpected'])
+})
+
+test('parseSchoolRows: 値の欄に数として読めない文字（「－」など）しか無い行は捨てずにquarantineへ落とす', () => {
+  const text = [
+    '見出し 学校名 学科等名 募集定員',
+    '　　洛　北      普通    －    －    －    －    －',
+    '　　山　城      普通    *    ―',
+  ].join('\n')
+  const { rows, quarantine } = parseSchoolRows(text, { startMarker: '学校名' })
+  assert.equal(rows.length, 0)
+  assert.deepEqual(quarantine.map((q) => q.reason), ['numbers_unparsed', 'numbers_unparsed'])
+  assert.deepEqual(quarantine.map((q) => q.line), [2, 3])
+})
+
+test('parseSchoolRows: 学校名や学科名だけの行は、数が無くてもquarantineに入れない', () => {
+  const text = [
+    '見出し 学校名 学科等名 募集定員',
+    '　　鴨　沂',
+    '普通    総合',
+    '　　山　城      普通    320    224    301    301    224    1.34',
+  ].join('\n')
+  const { rows, quarantine } = parseSchoolRows(text, { startMarker: '学校名' })
+  assert.equal(quarantine.length, 0)
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].school_name, '山城')
+})
+
+test('parseSchoolRows: かっこ・中黒・英字を含む学科名だけの行も、数が無ければquarantineに入れない', () => {
+  const text = [
+    '見出し 学校名 学科等名 募集定員',
+    '　　鴨　沂',
+    '普通（単位制）',
+    '情報・ビジネス',
+    'ＩＴ科',
+    'IT(情報)科',
+    '　　山　城      普通    320    224    301    301    224    1.34',
+  ].join('\n')
+  const { rows, quarantine } = parseSchoolRows(text, { startMarker: '学校名' })
+  assert.deepEqual(quarantine, [])
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].school_name, '山城')
+})
+
+test('parseSchoolRows: かっこ・中黒・英字と並んでも、値の欄の「－」などはquarantineへ落とす', () => {
+  const text = [
+    '見出し 学校名 学科等名 募集定員',
+    '　　洛　北      普通（単位制）    －    －    －',
+    '　　山　城      情報・ビジネス    ―',
+  ].join('\n')
+  const { rows, quarantine } = parseSchoolRows(text, { startMarker: '学校名' })
+  assert.equal(rows.length, 0)
+  assert.deepEqual(quarantine.map((q) => q.reason), ['numbers_unparsed', 'numbers_unparsed'])
+})
+
+test('parseSchoolRows: 漢字・かなを含まない英字・中黒・かっこだけの値の欄は、学科名とみなさずquarantineへ落とす', () => {
+  const cells = ['x', 'X', 'ｘ', 'NA', '・', '･', '（　）', '()', '「」']
+  const text = [
+    '見出し 学校名 学科等名 募集定員',
+    ...cells.map((cell) => `　　洛　北      普通    ${cell}    ${cell}    ${cell}`),
+  ].join('\n')
+  const { rows, quarantine } = parseSchoolRows(text, { startMarker: '学校名' })
+  assert.equal(rows.length, 0)
+  assert.deepEqual(
+    quarantine.map((q) => q.reason),
+    cells.map(() => 'numbers_unparsed'),
+  )
+  assert.deepEqual(
+    quarantine.map((q) => q.line),
+    cells.map((_, index) => index + 2),
+  )
+})
+
 // --- エンジン選択（Task #17: PyMuPDF fallback） ---
 
 test('isPopplerTextUsable: 日本語が取れている抽出結果は採用する', () => {

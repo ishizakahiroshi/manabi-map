@@ -426,7 +426,7 @@ function collectOfficialUrls(value, urls = []) {
   return urls
 }
 
-function findDeviationLeak(value, path = '$') {
+export function findDeviationLeak(value, path = '$') {
   if (Array.isArray(value)) {
     for (let index = 0; index < value.length; index += 1) {
       const leak = findDeviationLeak(value[index], `${path}[${index}]`)
@@ -450,7 +450,7 @@ const DEVIATION_TEXT_ALLOWLIST = new Map([
 ])
 
 /** 公開 API の自由記述にも偏差値の値・説明を混ぜない。許可はファイル全体ではなくパス単位。 */
-function findDeviationText(value, path = '$', allowedPaths = new Set()) {
+export function findDeviationText(value, path = '$', allowedPaths = new Set()) {
   if (typeof value === 'string') {
     return !allowedPaths.has(path) && DEVIATION_TEXT.test(value) ? path : null
   }

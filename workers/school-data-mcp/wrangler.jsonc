@@ -1,0 +1,29 @@
+// 学校データの読み取り専用 MCP（Streamable HTTP・状態なし・認証なし）の Workers 設定。
+// 設計は adr-mcp.md（作者環境）。DATA_ORIGIN は公開 /api/v1 の取得元（値は配備側で設定する。コードに URL を固定しない）。
+// サブドメインの routes は G4 で決まるまで書かない。Durable Objects・KV・D1・R2 は使わない。
+// RATE_LIMITER は利用者ごと（IP と日付の hash を鍵にし、IP そのものは渡さず保存しない）、RATE_LIMITER_GLOBAL は全体の非常止め。
+// どちらも Cloudflare の Rate Limiting binding。namespace_id は配備時に Cloudflare 側で決める値の仮置き（この設定は配備しない）。
+// 上限は配備前に実測して見直す。
+// get_reach の到達圏データは DATA_ORIGIN の /transit/reach/<県の slug>/ を既定で読む。G5 で配り先が変わったら
+// 環境変数 REACH_BASE（https の URL、末尾の /<県の slug>/ の手前まで）で差し替える。ここには書かない。
+{
+  "name": "manabi-map-school-data-mcp",
+  "main": "index.mjs",
+  "compatibility_date": "2026-09-29",
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_metrics": false,
+  "observability": { "enabled": false },
+  "ratelimits": [
+    {
+      "name": "RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 60, "period": 60 }
+    },
+    {
+      "name": "RATE_LIMITER_GLOBAL",
+      "namespace_id": "1002",
+      "simple": { "limit": 1200, "period": 60 }
+    }
+  ]
+}

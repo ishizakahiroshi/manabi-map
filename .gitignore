@@ -97,3 +97,5 @@ secrets.*
 # === project-init 推奨の追記（2026-09-28・templates/gitignore から不足分のみ） ===
 .commandcode/
 .cursor/
+# next-services: 時刻表データの取得物・計算の途中物の置き場（2026-12-01 T00-01）
+.cache/

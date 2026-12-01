@@ -27,7 +27,7 @@
  * （実測材料の tmp/kyoto-pdf/*.txt はこの経路で読む）。
  *
  * 出力: school_name,capacity,applicants,examinees,admitted,ratio,source_line_range のCSV。
- * 未解決行（学校名アンカーが確定しない等）は `<out>` と同じディレクトリの
+ * 未解決行（学校名アンカーが確定しない・人数の列に整数でない値が入った等）は `<out>` と同じディレクトリの
  * `quarantine.csv` に raw_line と reason で出力する。
  *
  * 本toolはDBへ接続しない。抽出結果の採否・投入は別途人間が確認する。
@@ -104,10 +104,46 @@ function mergeSingleCharTokens(tokens) {
   return out
 }
 
+// 入試PDFは人数を全角数字（「２４０」「１，２４０」）で書くことが多い。NUM_RE は半角だけを拾うので、
+// 数値の判定へ回す側だけ全角の数字・カンマ・ピリオドを半角へ置き換える。NFKC は丸数字（①→1）まで
+// 数字にしてしまうので使わない。学校名の判定には元のトークンを使う。
+const FULLWIDTH_NUMERIC_RE = /[０-９，．]/g
+
+function toHalfwidthNumeric(text) {
+  return text.replace(FULLWIDTH_NUMERIC_RE, (ch) => {
+    if (ch === '，') return ','
+    if (ch === '．') return '.'
+    return String.fromCharCode(ch.charCodeAt(0) - 0xfee0)
+  })
+}
+
 function extractNumbers(text) {
   const out = []
-  for (const match of text.matchAll(NUM_RE)) out.push(Number(match[0].replaceAll(',', '')))
+  for (const match of toHalfwidthNumeric(text).matchAll(NUM_RE)) out.push(Number(match[0].replaceAll(',', '')))
   return out
+}
+
+// 学校名・学科名にあたる文字（漢字・かな・空白）。値の欄のトークンからこれを除いて何か残れば、
+// 数として読めなかった値（「－」「―」「*」など）があったとみなす。
+const NAME_CHARS_RE = /[一-龠々〆ヶぁ-んァ-ヶーゝゞ\s　]/g
+// 学科名に使われるかっこ・中黒・英字（例: 「普通（単位制）」「情報・ビジネス」「ＩＴ科」）。
+// 漢字かかなを 1 字以上含むトークンに限って名前の文字として扱う。英字・中黒・かっこだけの欄
+// （非公表を表す「x」や「・」など）は値の欄なので、数として読めなかった値として残す。
+const NAME_EXTRA_CHARS_RE = /[（）()【】「」・･A-Za-zＡ-Ｚａ-ｚ]/g
+const NAME_LETTER_RE = /[一-龠々〆ヶぁ-んァ-ヶ]/
+
+function hasUnreadValue(token) {
+  if (extractNumbers(token).length > 0) return false
+  let rest = token.replace(NAME_CHARS_RE, '')
+  if (NAME_LETTER_RE.test(token)) rest = rest.replace(NAME_EXTRA_CHARS_RE, '')
+  return rest !== ''
+}
+
+// 定員〜合格者数は人数なので 0 以上の整数のはず。倍率などが列ずれで入った行は正常行にしない。
+const HEADCOUNT_FIELDS = ['capacity', 'applicants', 'examinees', 'admitted']
+
+function isHeadcount(value) {
+  return value === null || (Number.isInteger(value) && value >= 0)
 }
 
 // 数値列 → capacity/applicants/examinees/admitted/ratio のマッピング。
@@ -150,14 +186,19 @@ export function parseSchoolRows(text, options = {}) {
   let currentSchool = ''
   let started = !startMarker
 
-  const finalize = (name, numbers, lineNo, rawLine) => {
-    if (numbers.length === 0) return
+  const finalize = (name, numbers, lineNo, rawLine, unread) => {
+    if (numbers.length === 0) {
+      // 値の欄に何か書いてあるのに 1 つも数として読めなかった行は、黙って捨てずに人の確認へ回す。
+      // 学校名・学科名だけの行（読む値が無い行）は今までどおり捨てる。
+      if (unread) quarantine.push({ line: lineNo, reason: 'numbers_unparsed', raw: rawLine })
+      return
+    }
     if (!name) {
       quarantine.push({ line: lineNo, reason: 'name_unresolved', raw: rawLine })
       return
     }
     const map = { ...defaultColumnMap(numbers), ...columnOverrides }
-    rows.push({
+    const row = {
       school_name: name,
       capacity: pick(numbers, map.capacity),
       applicants: pick(numbers, map.applicants),
@@ -165,7 +206,12 @@ export function parseSchoolRows(text, options = {}) {
       admitted: pick(numbers, map.admitted),
       ratio: pick(numbers, map.ratio),
       source_line_range: `${lineNo}-${lineNo}`,
-    })
+    }
+    if (!HEADCOUNT_FIELDS.every((field) => isHeadcount(row[field]))) {
+      quarantine.push({ line: lineNo, reason: 'numbers_unexpected', raw: rawLine })
+      return
+    }
+    rows.push(row)
   }
 
   for (let i = 0; i < lines.length; i++) {
@@ -181,17 +227,20 @@ export function parseSchoolRows(text, options = {}) {
 
     let pendingName = currentSchool
     let pendingNumbers = []
+    let pendingUnread = false
     for (const token of tokens) {
       if (isNameCandidate(token, anchorRegex)) {
-        finalize(pendingName, pendingNumbers, i + 1, line)
+        finalize(pendingName, pendingNumbers, i + 1, line, pendingUnread)
         pendingName = token.replaceAll(/[\s　]/g, '')
         currentSchool = pendingName
         pendingNumbers = []
+        pendingUnread = false
       } else {
         pendingNumbers.push(...extractNumbers(token))
+        if (hasUnreadValue(token)) pendingUnread = true
       }
     }
-    finalize(pendingName, pendingNumbers, i + 1, line)
+    finalize(pendingName, pendingNumbers, i + 1, line, pendingUnread)
   }
 
   return { rows, quarantine }

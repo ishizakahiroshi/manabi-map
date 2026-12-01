@@ -1,0 +1,13 @@
+{
+  "_note": "県の一覧（T10-02）。県を足す作業の入口。県ごとに、スラッグ・県コード・名前・座標の外枠・時刻表の入手元の一覧ファイル・月次に含めるか、を持つ。手順は docs/local/next-services/tasks/TEMPLATE-prefecture.md。enabled: true の県だけが月次の自動実行（.github/workflows/transit-reach.yml）で回る。県を足しても enabled は人が確かめてから true にする。",
+  "prefectures": [
+    {
+      "slug": "gunma",
+      "code": "10",
+      "name": "群馬県",
+      "bounds": { "latMin": 35.9, "latMax": 37.15, "lonMin": 138.3, "lonMax": 139.8 },
+      "sourcesFile": "transit-sources.json",
+      "enabled": true
+    }
+  ]
+}

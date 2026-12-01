@@ -24,6 +24,7 @@ import { useFocusTrap } from '../hooks/useFocusTrap'
 import { useEscapeKey } from '../hooks/useEscapeKey'
 import type { useUserData } from '../hooks/useUserData'
 import { trackEvent } from '../lib/analytics'
+import { dirtyAfterNoteSave, type NoteTexts } from '../lib/noteDirty'
 import { supabase } from '../lib/supabase'
 import { useMaintenanceMode } from '../hooks/useMaintenanceMode'
 import { SchoolBookAd } from './SchoolBookAd'
@@ -132,6 +133,8 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
   const [personalDataUserId, setPersonalDataUserId] = useState<string | null>(null)
   /** ユーザーが手編集したフィールドはサーバ再hydrateで上書きしない（保存によるデータ消失防止） */
   const dirtyRef = useRef({ memo: false, commute: false, mineNote: false, depts: false })
+  /** 手入力の最新値。保存の往復の間に書き足された欄を、保存成功時に見分けるために使う。 */
+  const typedRef = useRef<NoteTexts>({ memo: '', commute: '', mineNote: '' })
   const [saving, setSaving] = useState(false)
   const [adminUserId, setAdminUserId] = useState<string | null>(null)
   const [adminDraft, setAdminDraft] = useState<Record<string, string>>({})
@@ -585,6 +588,7 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
       return
     }
     setSaving(true)
+    const sent: NoteTexts = { memo, commute: commuteNote, mineNote }
     try {
       const noteStatus = await saveNote(school.id, memo, commuteNote)
       if (noteStatus !== 'success') return
@@ -592,7 +596,8 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
         const mineNoteStatus = await saveMineNote(school.id, mineNote)
         if (mineNoteStatus !== 'success') return
       }
-      dirtyRef.current = { memo: false, commute: false, mineNote: false, depts: dirtyRef.current.depts }
+      // 保存中に書き足した欄は dirty のまま残す（あとの再 hydrate で送った値へ戻さない）
+      dirtyRef.current = dirtyAfterNoteSave(dirtyRef.current, sent, typedRef.current)
       toast(t('detail.saveDone'))
     } catch {
       toast(t('detail.saveFail'))
@@ -1260,6 +1265,7 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
             value={personalDataReady ? mineNote : ''}
             onChange={(e) => {
               dirtyRef.current.mineNote = true
+              typedRef.current.mineNote = e.target.value
               setMineNote(e.target.value)
             }}
             aria-label={t('detail.myNoteAria')}
@@ -1392,6 +1398,7 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
               value={personalDataReady ? commuteNote : ''}
               onChange={(e) => {
                 dirtyRef.current.commute = true
+                typedRef.current.commute = e.target.value
                 setCommuteNote(e.target.value)
               }}
             />
@@ -1405,6 +1412,7 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
             value={personalDataReady ? memo : ''}
             onChange={(e) => {
               dirtyRef.current.memo = true
+              typedRef.current.memo = e.target.value
               setMemo(e.target.value)
             }}
             aria-label={t('detail.memoAria')}

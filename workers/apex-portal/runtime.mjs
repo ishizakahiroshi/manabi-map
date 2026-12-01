@@ -15,7 +15,11 @@ const API_PATH = /^\/api\/v1\/(?:(?:schools|dataset|openapi)\.json|schools\/[a-z
 const API_FORWARD_REQUEST = ['if-none-match', 'if-modified-since']
 const API_PASS_RESPONSE = ['content-type', 'cache-control', 'etag', 'last-modified']
 const COMMON_HEADERS = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }
-const PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"
+// 画像は HTML に埋め込んだもの（data:）だけを許す。タブのアイコンを出すためで、通信で取りに行く画像は今までどおり止める
+// スクリプトは Cloudflare Web Analytics（Cookie を使わない計測。Cloudflare が配信のときに差し込む）だけを許す。
+// 送信先は同じサイトの /cdn-cgi/rum の 1 本（2026-11-12 実測）と、Cloudflare の案内にある cloudflareinsights.com。
+// これが無いと総合入口の訪問が数えられない。ほかのスクリプトと通信は今までどおり止める
+const PAGE_CSP = "default-src 'none'; script-src https://static.cloudflareinsights.com; connect-src https://manabi-map.app/cdn-cgi/rum https://cloudflareinsights.com; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"
 const API_CSP = "default-src 'none'; frame-ancestors 'none'"
 
 const notFound = () => new Response('Not Found', { status: 404 })
@@ -53,15 +57,63 @@ async function proxyPublicApi(request, url, fetchImpl) {
   return new Response(withBody ? upstream.body : null, { status: upstream.status, headers })
 }
 
+// /api/catalog.json は、学びマップの全部の学校の種類の公開 API をまとめた一覧（2026-11-13 本人決定）。
+// データはここに持たず、高校版と学校入口の dataset.json をその場で読んで、件数・ライセンス・URL だけを並べる。
+// /api/v1/* は高校版の互換の入口のまま変えない（使っている人のプログラムを壊さないため）。
+const SCHOOL_ORIGIN = 'https://school.manabi-map.app'
+const KIND_ID = /^[a-z][a-z_]{0,30}$/
+
+async function readDataset(fetchImpl, origin) {
+  const res = await fetchImpl(`${origin}/api/v1/dataset.json`, { method: 'GET', redirect: 'manual' })
+  if (res.status !== 200 || !/^application\/json(?:\s*;|$)/i.test(res.headers.get('content-type') ?? '')) {
+    await res.body?.cancel()
+    throw new Error('upstream')
+  }
+  return res.json()
+}
+
+async function catalog(request, fetchImpl) {
+  let hs, school
+  try {
+    ;[hs, school] = await Promise.all([readDataset(fetchImpl, API_ORIGIN), readDataset(fetchImpl, SCHOOL_ORIGIN)])
+  } catch {
+    return badGateway()
+  }
+  const count = (v) => (Number.isInteger(v) && v >= 0 ? v : null)
+  const text = (v) => (typeof v === 'string' && v.length <= 200 ? v : null)
+  const kinds = Array.isArray(school?.kinds) ? school.kinds.filter((k) => KIND_ID.test(k?.id ?? '')) : []
+  const datasets = [
+    { id: 'high_school', label: '高校・高専', school_count: count(hs?.school_count), license: text(hs?.license), generated_at: text(hs?.generated_at),
+      dataset_url: `${API_ORIGIN}/api/v1/dataset.json`, schools_url: `${API_ORIGIN}/api/v1/schools.json`, openapi_url: `${API_ORIGIN}/api/v1/openapi.json`, data_page: `${API_ORIGIN}/data/` },
+    ...kinds.map((k) => ({ id: k.id, label: text(k.label), school_count: count(k.school_count), license: text(k.license), generated_at: null,
+      dataset_url: `${SCHOOL_ORIGIN}/api/v1/${k.id}/dataset.json`, schools_url: `${SCHOOL_ORIGIN}/api/v1/${k.id}/schools.json`, openapi_url: `${SCHOOL_ORIGIN}/api/v1/openapi.json`, data_page: `${SCHOOL_ORIGIN}/data/` })),
+  ]
+  const body = JSON.stringify({
+    name: 'まなびマップ 公開データの一覧', catalog_version: 1,
+    description: '学びマップの学校の種類ごとの公開 API の入口です。データ本体・大きさ・SHA-256 は各 dataset_url にあります。認証は不要で、CORS はすべての origin に開いています。',
+    total_school_count: datasets.every((d) => d.school_count !== null) ? datasets.reduce((s, d) => s + d.school_count, 0) : null,
+    datasets,
+    compatibility: 'https://manabi-map.app/api/v1/ は高校版の /api/v1/ と同じファイルを返す互換の入口です。',
+    data_page: 'https://manabi-map.app/data/',
+  }, null, 2) + '\n'
+  const headers = { ...COMMON_HEADERS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*', 'Content-Security-Policy': API_CSP }
+  return new Response(request.method === 'HEAD' ? null : body, { headers })
+}
+
 async function handleRequest(request, files, fetchImpl) {
   const url = new URL(request.url)
   if (!['GET', 'HEAD'].includes(request.method)) {
     return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET, HEAD' } })
   }
   if (url.pathname.startsWith('/api/v1/')) return proxyPublicApi(request, url, fetchImpl)
+  if (url.pathname === '/api/catalog.json') return catalog(request, fetchImpl)
+  if (url.pathname === '/data') return new Response(null, { status: 301, headers: { ...COMMON_HEADERS, Location: '/data/' } })
+  if (url.pathname === '/legal/privacy') return new Response(null, { status: 301, headers: { ...COMMON_HEADERS, Location: '/legal/privacy/' } })
   const file = files[url.pathname]
   if (!file) return notFound()
   const headers = { ...COMMON_HEADERS, 'Content-Type': file[0], 'Content-Security-Policy': PAGE_CSP, 'Cache-Control': 'public, max-age=300' }
   if (url.hostname !== 'manabi-map.app') headers['X-Robots-Tag'] = 'noindex'
-  return new Response(request.method === 'HEAD' ? null : file[1], { headers })
+  // 画像（共有カード用の og-image.png）は base64 の文字で持ち、返すときにバイトへ戻す
+  const body = file[2] === 'base64' ? Uint8Array.from(atob(file[1]), (c) => c.charCodeAt(0)) : file[1]
+  return new Response(request.method === 'HEAD' ? null : body, { headers })
 }
