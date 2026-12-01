@@ -335,13 +335,25 @@ function tablesOf(zip: Map<string, Buffer>): (name: string) => Array<Record<stri
 
 export function loadFeeds(inputDir: string): { feeds: FeedTables[]; metas: FeedMeta[]; date: string } {
   const manifest = JSON.parse(readFileSync(join(inputDir, "run-manifest.json"), "utf8")) as {
-    entries: Array<{ id: string; file: string; attribution: string; license: string; url: string }>;
     representativeDate: { date: string };
   };
   const reportPath = join(inputDir, "validation-report.json");
   const report = existsSync(reportPath)
     ? (JSON.parse(readFileSync(reportPath, "utf8")) as { feeds: Array<{ id: string; validFrom: string; validTo: string }> })
     : { feeds: [] };
+  const { feeds, metas } = feedsFromDir(inputDir, report.feeds);
+  return { feeds, metas, date: manifest.representativeDate.date };
+}
+
+/** 取得物のフォルダ（run-manifest.json の entries の zip）を読む。有効期間は検証の結果（id ごと）から。フォルダには書かない */
+export function feedsFromDir(
+  inputDir: string,
+  validity: Array<{ id: string; validFrom: string | null; validTo: string | null }>,
+): { feeds: FeedTables[]; metas: FeedMeta[] } {
+  const manifest = JSON.parse(readFileSync(join(inputDir, "run-manifest.json"), "utf8")) as {
+    entries: Array<{ id: string; file: string; attribution: string; license: string; url: string }>;
+  };
+  const report = { feeds: validity };
   const feeds: FeedTables[] = [];
   const metas: FeedMeta[] = [];
   for (const e of [...manifest.entries].sort((a, b) => a.id.localeCompare(b.id))) {
@@ -359,7 +371,7 @@ export function loadFeeds(inputDir: string): { feeds: FeedTables[]; metas: FeedM
     });
     feeds.push({ id: e.id, read: tablesOf(readZip(buf)) });
   }
-  return { feeds, metas, date: manifest.representativeDate.date };
+  return { feeds, metas };
 }
 
 export interface SchoolInput {
@@ -371,15 +383,24 @@ export interface SchoolInput {
 }
 
 export function loadSchools(file: string): { schools: SchoolInput[]; sha256: string } {
-  const raw = readFileSync(file);
+  return parseSchools(readFileSync(file));
+}
+
+/** 公開 API の県別 JSON（{schools:[{id,name,city,latitude,longitude}]}）の本文から。座標の無い学校は除く（数は skipped） */
+export function parseSchools(raw: Buffer): { schools: SchoolInput[]; sha256: string; skipped: number } {
   const json = JSON.parse(raw.toString("utf8")) as {
-    schools: Array<{ id: string; name: string; city: string; latitude: number | null; longitude: number | null }>;
+    schools?: Array<{ id: string; name: string; city: string; latitude: number | null; longitude: number | null }>;
   };
+  if (!Array.isArray(json.schools)) throw new Error("学校の一覧に schools の配列がありません");
   const schools = json.schools
-    .filter((s) => typeof s.latitude === "number" && typeof s.longitude === "number")
+    .filter(
+      (s) =>
+        typeof s.latitude === "number" && typeof s.longitude === "number" &&
+        Number.isFinite(s.latitude) && Number.isFinite(s.longitude),
+    )
     .map((s) => ({ id: s.id, lat: s.latitude as number, lng: s.longitude as number, name: s.name, city: s.city }))
     .sort((a, b) => a.id.localeCompare(b.id));
-  return { schools, sha256: createHash("sha256").update(raw).digest("hex") };
+  return { schools, sha256: createHash("sha256").update(raw).digest("hex"), skipped: json.schools.length - schools.length };
 }
 
 // ---- 実行 ----
@@ -388,7 +409,7 @@ function arg(args: string[], name: string): string | undefined {
   return i >= 0 ? args[i + 1] : undefined;
 }
 
-function engineVersion(): string {
+export function engineVersion(): string {
   const dir = resolve(dirname(fileURLToPath(import.meta.url)), "raptor");
   const h = createHash("sha256");
   for (const f of readdirSync(dir).filter((x) => x.endsWith(".ts") && !x.endsWith(".test.ts")).sort()) {
