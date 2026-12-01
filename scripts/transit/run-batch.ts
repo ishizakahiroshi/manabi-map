@@ -274,7 +274,8 @@ async function loadSchoolsInput(o: BatchOptions, workDir: string, fetchFn: typeo
     source = { kind: "file", location: basename(o.schoolsFile) };
   } else {
     const url = o.schoolsUrl ?? `${SCHOOLS_API_BASE}/${o.prefecture}.json`;
-    const res = await fetchFn(url, { headers: { "User-Agent": USER_AGENT }, redirect: "follow" });
+    // 応答が返らないまま月次の実行が止まり続けないよう、60 秒で打ち切って失敗にする（前の世代のまま残る）
+    const res = await fetchFn(url, { headers: { "User-Agent": USER_AGENT }, redirect: "follow", signal: AbortSignal.timeout(60_000) });
     if (!res.ok) throw new Error(`学校の一覧の取得に失敗: HTTP ${res.status}（${url}）`);
     raw = Buffer.from(await res.arrayBuffer());
     if (raw.length === 0 || raw.length > MAX_SCHOOLS_BYTES) throw new Error(`学校の一覧の大きさが想定外: ${raw.length} bytes`);
