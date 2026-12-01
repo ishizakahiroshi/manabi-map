@@ -30,14 +30,15 @@ import type { Output as SchoolStopsOutput } from "./build-school-stops.ts";
 import { feedsFromDir, parseSchools } from "./build-reach.ts";
 import { buildTimetableFromFeeds } from "./raptor/index.ts";
 import { qaRun, type QaResult, type StopPoint } from "./qa-reach.ts";
+import { loadRegistry, type Registry } from "./prefectures.ts";
 import { EXIT, parseArgs as parseBatchArgs, runBatch, type BatchOptions } from "./run-batch.ts";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(SCRIPT_DIR, "..", "..");
 export const BUDGET_SCRIPT = join(REPO_ROOT, "web", "scripts", "check-transit-budget.mjs");
 
-/** 県の slug → 県コード 2 桁（便数の県ファイルの名前）。増やすときはここへ足す（または --prefecture-code で渡す）。 */
-export const PREFECTURE_CODES: Record<string, string> = { gunma: "10" };
+/** 県の slug → 県コード 2 桁（便数の県ファイルの名前）は prefectures.json が正本。県を足すときはそこへ足す（または --prefecture-code で渡す）。 */
+export const prefectureCodeOf = (slug: string, reg: Registry = loadRegistry()): string | undefined => reg.prefectures.find((p) => p.slug === slug)?.code;
 /** QA の不合格がこの割合（学校数に対して）を超えたら、計算全体の不具合とみなして公開しない。私が置いた値（本人の決定ではない） */
 export const DEFAULT_MAX_QA_FAIL_RATIO = 0.2;
 
@@ -240,8 +241,8 @@ export function parseArgs(argv: string[]): MonthlyOptions {
   if (out === "" || publishDir === "") throw new Error("使い方: node scripts/transit/run-monthly.ts --out <作業の置き場> --publish-dir <公開用の束の置き場> [...]");
   // 引数の検査と既定値は run-batch と同じものを使う
   const b = parseBatchArgs(["--out", out, ...batchPass]);
-  const code = prefectureCode ?? PREFECTURE_CODES[prefecture];
-  if (code === undefined) throw new Error(`県コードが分かりません。--prefecture-code <2 桁> を渡してください（${prefecture}）`);
+  const code = prefectureCode ?? prefectureCodeOf(prefecture);
+  if (code === undefined) throw new Error(`県コードが分かりません。prefectures.json に県を足すか、--prefecture-code <2 桁> を渡してください（${prefecture}）`);
   return {
     out: b.out,
     publishDir: resolve(process.cwd(), publishDir),

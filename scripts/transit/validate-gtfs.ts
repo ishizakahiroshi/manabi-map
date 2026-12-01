@@ -1,5 +1,5 @@
 // 時刻表（GTFS）の検証と、代表日（学期中の平日）の選定。TypeScript の自前の検査が正本（Java 製の検証ツールは使わない）。
-// 使い方: node scripts/transit/validate-gtfs.ts --input <fetch-sources の出力先> [--today YYYY-MM-DD]
+// 使い方: node scripts/transit/validate-gtfs.ts --input <fetch-sources の出力先> [--prefecture gunma] [--today YYYY-MM-DD]
 // <input>/*.zip を読み、<input>/validation-report.json を書く。run-manifest.json があれば representativeDate を足す。
 // 実データは commit しない。warnings は件数と要約が中心（停留所 ID などの詳細は手元の report だけに置く）。
 // zip は node の組み込み（zlib）だけで読む。
@@ -7,6 +7,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateRawSync } from "node:zlib";
+import { findPrefecture, loadRegistry } from "./prefectures.ts";
 
 export const REQUIRED_FILES = ["agency.txt", "stops.txt", "routes.txt", "trips.txt", "stop_times.txt"];
 // 群馬県の外枠（県域より少し広い）。外れた座標は warnings に数える。
@@ -180,6 +181,8 @@ export interface Calendar {
 export interface ValidateOptions {
   today: string; // YYYYMMDD
   bounds?: Bounds;
+  /** 範囲外の警告に出す県の名前（既定は群馬県。県を足すときは prefectures.json の name を渡す） */
+  boundsLabel?: string;
 }
 
 const warn = (list: Warning[], code: string, severity: Severity, count: number, message: string) => {
@@ -318,7 +321,7 @@ export function validateFeed(
   }
   warn(warnings, "duplicate_stop_id", "error", dupId, "stop_id が重複している");
   warn(warnings, "stop_coord_missing", "error", badCoord, "座標が無い・数値でない停留所");
-  warn(warnings, "stop_out_of_range", "error", outOfRange, "座標が群馬県の範囲の外にある停留所");
+  warn(warnings, "stop_out_of_range", "error", outOfRange, `座標が${opts.boundsLabel ?? "群馬県"}の範囲の外にある停留所`);
   // 同名で 10 m 以内の別 stop_id（重複の疑い）。親子（location_type 1 の親）は除く。
   const byName = new Map<string, { id: string; lat: number; lon: number }[]>();
   for (const [sid, p] of stopPos) {
@@ -604,8 +607,10 @@ export function jstToday(now: Date): string {
 function main(argv: string[]): void {
   let input: string | undefined;
   let today: string | undefined;
+  let prefecture = "gunma";
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--input") input = argv[++i];
+    else if (argv[i] === "--prefecture") prefecture = argv[++i] ?? "";
     else if (argv[i] === "--today") today = (argv[++i] ?? "").replaceAll("-", "");
     else throw new Error(`知らない引数です: ${argv[i]}`);
   }
@@ -621,7 +626,8 @@ function main(argv: string[]): void {
     id: z.replace(/\.zip$/, ""),
     files: readZip(readFileSync(join(dir, z))),
   }));
-  const report = buildReport(inputs, { today: t }, now);
+  const pref = findPrefecture(loadRegistry(), prefecture);
+  const report = buildReport(inputs, { today: t, bounds: pref.bounds, boundsLabel: pref.name }, now);
   writeFileSync(join(dir, "validation-report.json"), `${JSON.stringify(report, null, 2)}\n`);
   const mp = join(dir, "run-manifest.json");
   if (existsSync(mp)) {

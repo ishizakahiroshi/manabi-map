@@ -9,6 +9,7 @@ import { after, before, describe, it } from "node:test";
 import { FIXTURE_DIR, SCHOOLS } from "./make-synthetic-gtfs.ts";
 import { BUDGET_SCRIPT, DEFAULT_MAX_QA_FAIL_RATIO, parseArgs, runMonthly, type MonthlyOptions } from "./run-monthly.ts";
 import { fileURLToPath } from "node:url";
+import { GUNMA_BOUNDS } from "./validate-gtfs.ts";
 
 /** 無圧縮の小さな zip（readZip が読める最小の形。run-batch.test.ts と同じ） */
 function makeZip(files: Record<string, string>): Buffer {
@@ -95,7 +96,7 @@ describe("run-monthly", () => {
       maxQaFailRatio: DEFAULT_MAX_QA_FAIL_RATIO,
       input,
       schoolsFile,
-      batch: { today: "20300101", validate: { holidays: new Set<string>(), until: "20301231" } },
+      batch: { today: "20300101", validate: { bounds: GUNMA_BOUNDS, holidays: new Set<string>(), until: "20301231" } },
       log: (l) => lines.push(l),
       ...extra,
     };

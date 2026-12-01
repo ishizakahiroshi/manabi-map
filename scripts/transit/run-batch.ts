@@ -48,7 +48,8 @@ import {
   type SchoolInput,
 } from "./build-reach.ts";
 import { buildSchoolStops, loadStops } from "./build-school-stops.ts";
-import { USER_AGENT, loadSources, run as fetchRun, type Source } from "./fetch-sources.ts";
+import { USER_AGENT, loadSourcesFor, run as fetchRun, type Source } from "./fetch-sources.ts";
+import { findPrefecture, loadRegistry, type Registry } from "./prefectures.ts";
 import { encodeReachGrid } from "./reach-grid-encode.ts";
 import { LAT_STEP_MICRO, LNG_STEP_MICRO, decodeReachGrid } from "./reach-grid.ts";
 import { WALK_SEC_PER_KM, buildTimetableFromFeeds, type Timetable } from "./raptor/index.ts";
@@ -110,6 +111,8 @@ export interface BatchOptions {
   force: boolean;
   stopAfter?: number;
   // ---- 差し替え（テスト用。CLI からは渡さない） ----
+  /** 県の一覧（prefectures.json）。省くと既定の一覧を読む（テストは合成の県を入れた一覧を渡す） */
+  registry?: Registry;
   sources?: Source[];
   fetchFn?: typeof fetch;
   validate?: Omit<Parameters<typeof buildReport>[1], "today">;
@@ -291,6 +294,9 @@ export async function runBatch(o: BatchOptions): Promise<BatchResult> {
   const log = o.log ?? ((l: string) => console.log(l));
   const now = o.now ?? (() => new Date());
   const fetchFn = o.fetchFn ?? fetch;
+  // 県ごとに変わる設定（入手元の一覧・座標の外枠）は県の一覧（prefectures.json）から引く。必要になったときだけ読む
+  let reg: Registry | undefined;
+  const registry = (): Registry => (reg ??= o.registry ?? loadRegistry());
   const startedAt = now().toISOString();
   const t00 = performance.now();
   const phases: Record<string, number> = {};
@@ -308,7 +314,7 @@ export async function runBatch(o: BatchOptions): Promise<BatchResult> {
   // 1. 取得
   let t = performance.now();
   if (o.fetchFeeds) {
-    await fetchRun(o.sources ?? loadSources(), { apply: true, out: input }, { fetch: fetchFn, now, log });
+    await fetchRun(o.sources ?? loadSourcesFor(o.prefecture, registry()), { apply: true, out: input }, { fetch: fetchFn, now, log });
   }
   lap("fetch", t);
   const fetchManifestPath = join(input, "run-manifest.json");
@@ -319,11 +325,13 @@ export async function runBatch(o: BatchOptions): Promise<BatchResult> {
   // 2. 検証と代表日（入力の置き場には書かない。結果は work/ へ）
   t = performance.now();
   const today = o.today ?? jstToday(now());
+  const pref = o.validate?.bounds ? undefined : findPrefecture(registry(), o.prefecture);
+  const prefValidate = pref ? { bounds: pref.bounds, boundsLabel: pref.name } : {};
   const report = buildReport(
     [...fetched.entries]
       .sort((a, b) => a.id.localeCompare(b.id))
       .map((e) => ({ id: e.id, files: readZip(readFileSync(join(input, e.file))) })),
-    { today, ...o.validate },
+    { today, ...prefValidate, ...o.validate },
     now(),
   );
   writeAtomic(join(workDir, "validation-report.json"), `${JSON.stringify(report, null, 2)}\n`);
@@ -461,7 +469,7 @@ export async function runBatch(o: BatchOptions): Promise<BatchResult> {
   const done = schools.filter((s) => marks.has(s.id)).map((s) => marks.get(s.id) as Mark);
   let operators = new Map<string, string>();
   try {
-    operators = new Map((o.sources ?? loadSources()).map((s) => [s.id, s.operator]));
+    operators = new Map((o.sources ?? loadSourcesFor(o.prefecture, registry())).map((s) => [s.id, s.operator]));
   } catch {
     // 入手元の一覧が読めなくても、出典の表記（attribution）は取得物のものを使える
   }
