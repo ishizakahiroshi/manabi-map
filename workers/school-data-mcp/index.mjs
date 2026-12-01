@@ -14,6 +14,18 @@ const ADMISSION_NOTE =
 
 const SLUG = '^[a-z]{3,16}$'
 const RECORD_KEY = '^school-[0-9a-f-]{36}$'
+const SCHOOL_ID = '^[A-Za-z0-9_-]{1,64}$'
+
+// 到達圏（get_reach）の上限。応答全体の上限（MAX_RESPONSE_BYTES）の内側に収まる値にしてある。
+const FETCH_TIMEOUT_MS = 8000
+const MAX_INDEX_BYTES = 64 * 1024
+const MAX_BIN_BYTES = 64 * 1024
+const MAX_GRID_CELLS = 1_000_000
+const MAX_RECTS_TOTAL = 1500
+const LAT_STEP_MICRO = 2250
+const LNG_STEP_MICRO = 2750
+const BAND_BY_CODE = { 1: 30, 2: 45, 3: 60 }
+const REACH_ARRIVE_BY = '08:30'
 const ENUMS = {
   course_time: ['fulltime', 'parttime', 'correspondence'],
   ownership: ['prefectural', 'municipal', 'national', 'private', 'union'],
@@ -78,6 +90,21 @@ export const TOOLS = [
       additionalProperties: false,
       required: ['schools'],
       properties: { schools: { type: 'array', minItems: 2, maxItems: 4, items: schoolRef } },
+    },
+  },
+  {
+    name: 'get_reach',
+    description:
+      '学校 1 校ぶんの、公共交通（バスの時刻表データのある範囲だけ）で朝 8:30 までに着ける範囲を、30・45・60 分の区分ごとの緯度経度の矩形の並びで返す。地点は受け取らない（出発地を送らせない）。条件・データ版・出典・「実地確認前で未確認」の注意をつける。順位や優劣は返さない。',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['prefecture', 'school_id'],
+      properties: {
+        prefecture: { type: 'string', pattern: SLUG, description: '都道府県の slug（例: gunma）。' },
+        school_id: { type: 'string', pattern: SCHOOL_ID, description: '到達圏の索引にある学校 ID（search_schools の record_key）。' },
+      },
     },
   },
 ]
@@ -157,6 +184,124 @@ async function loadJson(url, now) {
     if (hit) return hit.value
     throw new ToolError('upstream_unavailable', '公開データを取得できませんでした。')
   }
+}
+
+// 到達圏の読み込み先。既定は公開 API と同じオリジンの /transit/reach（adr-transit-delivery.md の推奨）。
+// 配り先が G5 で変わったら env.REACH_BASE（https の URL。末尾に /<県の slug>/ が付く）で差し替える。
+function reachBaseOf(env, origin) {
+  if (typeof env?.REACH_BASE !== 'string' || env.REACH_BASE === '') return `${origin}/transit/reach`
+  let url
+  try {
+    url = new URL(env.REACH_BASE)
+  } catch {
+    throw new ToolError('reach_unavailable', '到達圏データの取得元が設定されていません。')
+  }
+  if (url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
+    throw new ToolError('reach_unavailable', '到達圏データの取得元が設定されていません。')
+  }
+  return `${url.origin}${url.pathname.replace(/\/+$/, '')}`
+}
+
+async function loadReachResource(url, now, kind) {
+  const hit = cache.get(url)
+  if (hit && now - hit.at < CACHE_TTL_MS) return hit.value
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
+    if (!res.ok) throw new Error('status')
+    const declared = Number(res.headers.get('content-length'))
+    const limit = kind === 'json' ? MAX_INDEX_BYTES : MAX_BIN_BYTES
+    if (Number.isFinite(declared) && declared > limit) throw new Error('size')
+    const buf = new Uint8Array(await res.arrayBuffer())
+    if (buf.length > limit) throw new Error('size')
+    const value = kind === 'json' ? JSON.parse(new TextDecoder().decode(buf)) : buf
+    cache.set(url, { at: now, value })
+    return value
+  } catch {
+    if (hit) return hit.value
+    throw new ToolError('reach_unavailable', 'この学校の到達圏データを取得できませんでした。')
+  }
+}
+
+const corrupt = () => new ToolError('reach_data_invalid', '到達圏データの形式を確認できませんでした。')
+
+const nonEmpty = (v) => typeof v === 'string' && v.trim() !== ''
+
+// 索引の検査。出典（attribution・license）が空なら提供しない（G1 の条件）。
+function checkReachIndex(index, slug) {
+  if (!index || typeof index !== 'object' || index.format !== 'reach-index-1' || index.prefecture !== slug) throw corrupt()
+  if (!Number.isInteger(index.generation) || !Array.isArray(index.schools) || !Array.isArray(index.sources)) throw corrupt()
+  if (!nonEmpty(index.dataVersion)) throw corrupt()
+  if (index.sources.length === 0 || !index.sources.every((s) => s && nonEmpty(s.attribution) && nonEmpty(s.license))) {
+    throw new ToolError('reach_source_missing', '出典が未確定のため、到達圏は提供できません。')
+  }
+}
+
+// reach-grid-1（spec-reach-format.md 3 節）の読み取り。壊れていたら corrupt を投げる。
+function decodeReachGrid(bytes) {
+  if (bytes.length < 20 || bytes[0] !== 0x52 || bytes[1] !== 0x47 || bytes[2] !== 1 || bytes[3] !== 0) throw corrupt()
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const generation = view.getUint32(4, true)
+  const i0 = view.getUint32(8, true)
+  const j0 = view.getUint32(12, true)
+  const h = view.getUint16(16, true)
+  const w = view.getUint16(18, true)
+  const total = h * w
+  if (total > MAX_GRID_CELLS) throw corrupt()
+  const codes = new Uint8Array(total)
+  let pos = 20
+  let filled = 0
+  while (filled < total) {
+    let value = 0
+    let shift = 0
+    for (;;) {
+      if (pos >= bytes.length) throw corrupt()
+      const b = bytes[pos++]
+      value += (b & 0x7f) * 2 ** shift
+      if ((b & 0x80) === 0) break
+      shift += 7
+      if (shift > 35) throw corrupt()
+    }
+    const code = value % 4
+    const len = (value - code) / 4
+    if (len < 1 || filled + len > total) throw corrupt()
+    if (code !== 0) codes.fill(code, filled, filled + len)
+    filled += len
+  }
+  if (pos !== bytes.length) throw corrupt()
+  return { generation, i0, j0, h, w, codes }
+}
+
+// 区分ごとのセルを、行ごとの連続を縦にまとめた矩形の並びにする（i 昇順、次に j 昇順）。
+function gridToRects(grid, code) {
+  const done = []
+  let open = new Map()
+  for (let r = 0; r < grid.h; r++) {
+    const cur = new Map()
+    let c = 0
+    while (c < grid.w) {
+      if (grid.codes[r * grid.w + c] !== code) {
+        c++
+        continue
+      }
+      const start = c
+      while (c < grid.w && grid.codes[r * grid.w + c] === code) c++
+      const key = `${start}:${c - 1}`
+      const rect = open.get(key) ?? { r0: r, r1: r, c0: start, c1: c - 1 }
+      rect.r1 = r
+      cur.set(key, rect)
+    }
+    for (const [key, rect] of open) if (!cur.has(key)) done.push(rect)
+    open = cur
+  }
+  for (const rect of open.values()) done.push(rect)
+  done.sort((a, b) => a.r0 - b.r0 || a.c0 - b.c0)
+  const deg = (micro) => Number((micro / 1e6).toFixed(6))
+  return done.map((rect) => ({
+    south: deg((grid.i0 + rect.r0) * LAT_STEP_MICRO),
+    west: deg((grid.j0 + rect.c0) * LNG_STEP_MICRO),
+    north: deg((grid.i0 + rect.r1 + 1) * LAT_STEP_MICRO),
+    east: deg((grid.j0 + rect.c1 + 1) * LNG_STEP_MICRO),
+  }))
 }
 
 async function loadDataset(env, now) {
@@ -308,6 +453,74 @@ const HANDLERS = {
     const rows = COMPARE_ROWS.map(([field, label]) => ({ field, label, values: schools.map((s) => s[field] ?? null) }))
     return { order: 'input order', result: { schools, rows } }
   },
+  async get_reach(args, ctx, now) {
+    if (!Object.prototype.hasOwnProperty.call(ctx.dataset.prefectures, args.prefecture)) {
+      throw new ToolError('prefecture_not_covered', 'この県の公開データはありません。')
+    }
+    const base = `${reachBaseOf(ctx.env, ctx.origin)}/${args.prefecture}`
+    const indexUrl = `${base}/reach-index.json`
+    const index = await loadReachResource(indexUrl, now, 'json')
+    checkReachIndex(index, args.prefecture)
+    const entry = index.schools.find((s) => s?.id === args.school_id)
+    if (!entry) throw new ToolError('not_found', '該当する学校の到達圏がありません。')
+    if (typeof entry.file !== 'string' || !/^[A-Za-z0-9_-]{1,64}\.bin$/.test(entry.file)) throw corrupt()
+    const binUrl = `${base}/${entry.file}`
+    let grid
+    try {
+      grid = decodeReachGrid(await loadReachResource(binUrl, now, 'bin'))
+    } catch (err) {
+      if (err instanceof ToolError) throw err
+      throw corrupt()
+    }
+    if (grid.generation !== index.generation) throw corrupt()
+    if (grid.i0 !== entry.i0 || grid.j0 !== entry.j0 || grid.h !== entry.h || grid.w !== entry.w) throw corrupt()
+    const bands = []
+    let total = 0
+    for (const code of [1, 2, 3]) {
+      const rectangles = gridToRects(grid, code)
+      total += rectangles.length
+      bands.push({
+        within_minutes: BAND_BY_CODE[code],
+        label: code === 1 ? '30 分以内' : `${BAND_BY_CODE[code - 1]} 分より長く ${BAND_BY_CODE[code]} 分以内`,
+        rectangles,
+      })
+    }
+    if (total > MAX_RECTS_TOTAL) throw new ToolError('response_too_large', '範囲が複雑すぎて返せません。')
+    ctx.reachUrls.add(indexUrl)
+    ctx.reachUrls.add(binUrl)
+    return {
+      order: 'bands ascending (30, 45, 60); rectangles by south then west',
+      extraSources: {
+        reach_urls: [...ctx.reachUrls],
+        reach_sources: index.sources.map((s) => ({ name: s.name ?? null, attribution: s.attribution, license: s.license, url: s.url ?? null })),
+      },
+      result: {
+        school_id: entry.id,
+        prefecture_slug: args.prefecture,
+        location: { lat: entry.lat ?? null, lng: entry.lng ?? null },
+        conditions: {
+          arrive_by: REACH_ARRIVE_BY,
+          day: '平日（代表日）',
+          representative_day: index.representativeDay ?? null,
+          modes: index.modes ?? null,
+          valid_from: index.validFrom ?? null,
+          valid_to: index.validTo ?? null,
+          data_version: index.dataVersion,
+          generation: index.generation,
+        },
+        rectangle_format: '緯度経度の矩形 {south, west, north, east}（度）。各区分は互いに重ならない（30 分以内のセルは 45・60 の区分に含めない）。',
+        bands,
+        rectangle_count: total,
+        cell_count: entry.cells ?? null,
+        status: 'unverified',
+        notes: [
+          'バスの時刻表データのある範囲だけで計算しています。データの無い路線・事業者は含まれず、実際より狭くなることがあります。',
+          '到達時間は本人（運営者）の実地確認の前で、未確認です。目安として扱い、通学の可否を断定しないでください。',
+          '代表日の時刻表による見積りで、遅延・乗り継ぎの待ち・天候は反映していません。',
+        ],
+      },
+    }
+  },
 }
 
 // ---- 偏差値の検査（verify-static-output.mjs の findDeviationLeak / findDeviationText と同じ判定を応答にも掛ける） ----
@@ -340,7 +553,7 @@ async function callTool(name, args, env, now) {
   if (!tool) return null
   try {
     checkObject(args ?? {}, tool.inputSchema)
-    const ctx = { ...(await loadDataset(env, now)), apiUrls: new Set() }
+    const ctx = { ...(await loadDataset(env, now)), env, apiUrls: new Set(), reachUrls: new Set() }
     const out = await HANDLERS[name](args ?? {}, ctx, now)
     const payload = {
       data_version: {
@@ -354,6 +567,7 @@ async function callTool(name, args, env, now) {
         license: ctx.dataset.license ?? null,
         license_url: ctx.dataset.license_url ?? null,
         attribution: ctx.dataset.attribution,
+        ...(out.extraSources ?? {}),
       },
       order: out.order ?? ORDER_KANA,
       result: out.result,
