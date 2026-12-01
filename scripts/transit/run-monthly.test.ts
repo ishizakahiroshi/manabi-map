@@ -180,6 +180,21 @@ describe("run-monthly", () => {
     assert.ok(!existsSync(o.publishDir));
   });
 
+  it("内閣府の一覧と突き合わせていない年の祝日を使ったら、記録に警告を 1 行出して止めない", async () => {
+    const own: string[] = [];
+    // 祝日の一覧を渡さず、法律の決まりから計算した 2030 年の祝日を使う。突き合わせ済みを 2029 年までとして、2030 年を「まだ」にする
+    const o = opts({
+      batch: { today: "20300101", validate: { bounds: GUNMA_BOUNDS, until: "20301231", holidaysConfirmedThrough: 2029 } },
+      log: (l) => own.push(l),
+    });
+    const r = await runMonthly(o);
+    assert.equal(r.ok, true, own.join("\n"));
+    assert.ok(existsSync(o.publishDir));
+    const warns = own.filter((l) => l.includes("祝日は法律の決まりから計算した値で"));
+    assert.equal(warns.length, 1, own.join("\n"));
+    assert.match(warns[0], /^警告: 2030 年の祝日は法律の決まりから計算した値で、内閣府の公表とはまだ突き合わせていない/);
+  });
+
   it("容量検査が失敗したら束を作らない", async () => {
     const o = opts({ budgetCheck: () => 1 });
     const r = await runMonthly(o);

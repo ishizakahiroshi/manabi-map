@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { deflateRawSync } from "node:zlib";
+import { HOLIDAYS_CONFIRMED_THROUGH } from "./jp-holidays.ts";
 import { COORD_BOUNDS, FIXTURE_DIR } from "./make-synthetic-gtfs.ts";
 import {
   addDays,
@@ -254,5 +255,60 @@ describe("代表日", () => {
     assert.equal(rep.date, "20300108"); // EXTRA の追加だけなので 1/8 は選べる
     const rep2 = chooseRepresentativeDate([f], "20300109", { holidays: new Set(), until: "20300131" });
     assert.equal(rep2.date, "20300110"); // 1/9 は平日の除外と休日ダイヤの追加
+  });
+
+  // 年度の形の合成の時刻表（2027-04-01〜2028-03-31 の平日ダイヤ。座標は合成の外洋）
+  const fiscal2027 = () =>
+    validateFeed(
+      "fy2027",
+      text({
+        ...GOOD,
+        "calendar.txt":
+          "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nWD,1,1,1,1,1,0,0,20270401,20280331\n",
+        "stops.txt": "stop_id,stop_name,stop_lat,stop_lon\nS1,甲,30.0,165.0\nS2,乙,30.0,165.1\n",
+        "trips.txt": "route_id,service_id,trip_id\nR,WD,T1\n",
+        "stop_times.txt":
+          "trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,07:00:00,07:00:00,S1,1\nT1,07:10:00,07:10:00,S2,2\n",
+      }),
+      { today: "20271201", bounds: COORD_BOUNDS },
+    );
+
+  it("2028 年 1 月にも代表日を選べる（探索を 2027-12-31 で打ち切らない）", () => {
+    // 月次の実行日（毎月 2 日）。1/2〜1/7 は冬休み、1/8・1/9 は土日、1/10 は月曜（成人の日）なので、最初の火〜木は 1/11
+    const rep = chooseRepresentativeDate([fiscal2027()], "20280102");
+    assert.equal(rep.date, "20280111");
+    assert.equal(rep.weekday, "火");
+  });
+
+  it("2028 年の祝日も避ける: 2/23（水・天皇誕生日）は選ばず 2/24 を選ぶ", () => {
+    const rep = chooseRepresentativeDate([fiscal2027()], "20280223", { until: "20280331" });
+    assert.equal(rep.date, "20280224");
+  });
+
+  it("内閣府の一覧と突き合わせていない年の祝日を使ったら、警告を 1 行付ける（選定は止めない）", () => {
+    const f = fiscal2027();
+    // 2027 年の中で決まる（12/1・水）: 突き合わせ済みの年の祝日だけを使う
+    const in2027 = chooseRepresentativeDate([f], "20271201", { holidaysConfirmedThrough: 2027 });
+    assert.equal(in2027.date, "20271201");
+    assert.deepEqual(in2027.unconfirmedHolidayYears, []);
+    assert.equal(in2027.holidayWarning, null);
+    // 2028 年に入る: 日は選び、2028 年の祝日は計算した値だと警告する
+    const in2028 = chooseRepresentativeDate([f], "20280102", { holidaysConfirmedThrough: 2027 });
+    assert.equal(in2028.date, "20280111");
+    assert.deepEqual(in2028.unconfirmedHolidayYears, [2028]);
+    assert.match(in2028.holidayWarning ?? "", /^警告: 2028 年の祝日は法律の決まりから計算した値で、内閣府の公表とはまだ突き合わせていない/);
+    // 上限を 2028 年に上げれば警告しない。祝日の一覧を渡したとき（テスト用）も警告しない
+    assert.equal(chooseRepresentativeDate([f], "20280102", { holidaysConfirmedThrough: 2028 }).holidayWarning, null);
+    assert.equal(chooseRepresentativeDate([f], "20280102", { holidays: new Set() }).holidayWarning, null);
+    // 既定の上限は HOLIDAYS_CONFIRMED_THROUGH
+    assert.deepEqual(chooseRepresentativeDate([f], "20280102").unconfirmedHolidayYears, 2028 > HOLIDAYS_CONFIRMED_THROUGH ? [2028] : []);
+  });
+
+  it("探す範囲の既定は、フィードの有効期間の終わりまで", () => {
+    assert.equal(chooseRepresentativeDate([fiscal2027()], "20280102").searchedTo, "20280331");
+    // 3/25〜 は春休みで、有効期間は 3/31 で終わる: 期間の終わりまで探して見つからない
+    const late = chooseRepresentativeDate([fiscal2027()], "20280325");
+    assert.equal(late.date, null);
+    assert.equal(late.searchedTo, "20280331");
   });
 });

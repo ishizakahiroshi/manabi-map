@@ -342,6 +342,8 @@ export async function runBatch(o: BatchOptions): Promise<BatchResult> {
   const repDate = rep.date;
   lap("validate", t);
   log(`検証: ${report.feeds.length} フィード・error なし・代表日 ${repDate}（${rep.weekday}）`);
+  // 内閣府の一覧と突き合わせていない年の祝日を使ったときは 1 行だけ警告する（止めはしない。直し方は jp-holidays.ts の HOLIDAYS_CONFIRMED_THROUGH）
+  if (rep.holidayWarning) log(rep.holidayWarning);
 
   // 3. 学校の一覧
   t = performance.now();
