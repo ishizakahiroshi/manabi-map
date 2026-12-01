@@ -6,7 +6,7 @@
 //
 // 使い方（実データは commit しない。出力は git の外）:
 //   node scripts/transit/build-reach.ts --input F:/data/manabi-map/transit/2026-12-01 \
-//     --schools-file <県の学校一覧 JSON> --schools <id,id,...> [--out <dir>] [--run <名前>] [--compare]
+//     --schools-file <県の学校一覧 JSON> --schools <id,id,...> [--prefecture gunma] [--out <dir>] [--run <名前>] [--compare]
 //   node scripts/transit/build-reach.ts --input ... --schools-file ... --candidates     （学校ごとの近さの一覧だけ出す）
 //
 // 出力: <out>/reach/<学校 ID>.bin（reach-grid-1）、reach-index.json（reach-index-1）、run-manifest.json、
@@ -481,7 +481,7 @@ function main(args: string[]): void {
     generation,
     dataVersion: iso(repDate),
     generatedAt: new Date().toISOString(),
-    prefecture: "gunma",
+    prefecture: arg(args, "--prefecture") ?? "gunma",
     modes: ["bus"],
     representativeDay: { date: iso(repDate) },
     validFrom: iso(validFrom),
