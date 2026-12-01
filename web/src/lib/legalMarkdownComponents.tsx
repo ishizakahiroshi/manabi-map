@@ -8,12 +8,11 @@ import { sanitizeLegalHref } from './legalUrl'
  * 本文の md に生の HTML（`<a id="...">`）を書いても、描画器は rehype-raw を入れていないので
  * 文字として出るだけで id にならない。生 HTML は通さず（skipHtml で捨てる）、
  * 見出しの文字列からここで id を引く。
- * 外のリンク（広告の「広告について」・ad-slots.ts の baseUrl）が `#ads` を張っているので、
- * 見出しの文言を変えるときはここも合わせる（legalMarkdownComponents.test.ts が privacy.md と照合する）。
+ * 見出しを足すときは、その見出しが public/legal/*.md に実在することを legalMarkdownComponents.test.ts が照合する。
+ * public/legal/privacy.md は本番の規約の URL を指す短い案内になり、広告の節（以前の #ads の着地先）は無い。
+ * 外のリンク（広告の「広告について」・ad-slots.ts の baseUrl）の `#ads` は、着地先が無いのでページの先頭（案内）に着く。
  */
-export const LEGAL_HEADING_IDS: Readonly<Record<string, string>> = {
-  '5.5 広告表示について': 'ads',
-}
+export const LEGAL_HEADING_IDS: Readonly<Record<string, string>> = {}
 
 function textOf(children: ReactNode): string {
   let text = ''

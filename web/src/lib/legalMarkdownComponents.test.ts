@@ -29,9 +29,10 @@ function render(body: string): string {
 }
 
 describe('法務ページの見出しアンカー', () => {
-  it('プライバシーポリシーの広告の節に id="ads" が付き、/legal/privacy#ads の着地先になる', () => {
+  it('プライバシーポリシーの写しは、本番の規約の URL への案内を出す', () => {
     const html = render(readLegal('privacy'))
-    expect(html).toMatch(/<h2 id="ads">5\.5 広告表示について\s*<\/h2>/)
+    expect(html).toContain('https://high-school.manabi-map.app/legal/privacy/')
+    expect(html).not.toMatch(/<h2 id=/)
   })
 
   it('法務の本文にある生の HTML を文字として画面に出さない', () => {

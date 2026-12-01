@@ -1,4 +1,4 @@
-// 法務ページ（LegalPage）そのものを描いて、広告の節に #ads の着地先があることを確かめる（U4-B1）。
+// 法務ページ（LegalPage）そのものを描いて、規約の写し（本番の規約への案内）が本文として出ることを確かめる（U4-B1・c2-C7）。
 // lib/legalMarkdownComponents.test.ts は描画の設定だけを見ているので、LegalPage がその設定を
 // 渡していること（配線）はここで見る。プリレンダーと同じく、埋め込みの本文と読み込み済みの
 // 描画器で初回 render から本文を描く経路を使う。
@@ -34,9 +34,10 @@ afterEach(() => {
 })
 
 describe('法務ページ', () => {
-  it('プライバシーポリシーの広告の節に id="ads" が付き、/legal/privacy#ads の着地先になる', () => {
+  it('プライバシーポリシーの写しは、本番の規約の URL への案内を本文に出す', () => {
     const html = renderLegal('privacy')
-    expect(html).toMatch(/<h2 id="ads">5\.5 広告表示について\s*<\/h2>/)
+    expect(html).toContain('legal-content')
+    expect(html).toContain('https://high-school.manabi-map.app/legal/privacy/')
   })
 
   it('法務の本文にある生の HTML を文字として画面に出さない', () => {
