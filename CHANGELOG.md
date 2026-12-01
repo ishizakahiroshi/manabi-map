@@ -6,6 +6,12 @@
 
 ## [Unreleased]
 
+### Added
+- 時刻表（GTFS）から学校ごとの到達圏と停留所の朝の便数・最終便を事前に計算する経路を `scripts/transit/` に追加した。取得・検証・代表日の選定・計算を TypeScript で行い、道路データ（OpenStreetMap）は使わない（徒歩は直線距離の近似）。入手元は CC BY 4.0 の 4 事業者のバスで、一覧は `scripts/transit/transit-sources.json`。鉄道は当面データなし。
+- 到達圏・便数の月 1 回の自動実行（GitHub Actions `transit-reach.yml`）を追加した。リポの変数 `TRANSIT_MONTHLY_ENABLED` が `true` のときだけ動き、失敗したときは前の世代のままにする。県を足すときは `scripts/transit/prefectures.json` に 1 行足す形にした。
+- 学校データ MCP に、到達圏を返すツール `get_reach`（県の slug と学校 ID を指定）を足した。地点を受け取る引数は無く、事前計算したファイルを読むだけ。出典が空のときは返さない。
+- 時刻表の出典（事業者名・データのページ・CC BY 4.0）を `THIRD_PARTY_NOTICES.md` に、到達圏・便数のデータの扱い（`/api/v1` に入れない理由・端末の中で判定する・月 1 回の更新・範囲の外は従来の推計・到達時間は目安）を `DATA.md` と運用ルールに書いた。
+
 ### Changed
 - 学校原本をローカルSQLiteから検証済みのHTML・JSONへ生成する経路を追加した。通常のビルドはsnapshot、manifest、公開設定、生成日時、コード版を明示する方式へ変更した。学校サイトのURLとブランドは維持する。
 - お気に入り・メモ・家族共有の学校名は公開学校データから表示する。掲載対象から外れた保存済みIDも消さず、「掲載情報なし」と本人の保存内容を表示する。読込失敗と未掲載は区別する。
