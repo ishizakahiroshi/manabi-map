@@ -319,12 +319,15 @@ function DeltaDisplay({ value }: { value: number }) {
   )
 }
 
-function KpiTiles({ summary }: { summary: Summary }) {
+export function KpiTiles({ summary }: { summary: Summary }) {
   // 平均掲載順位は小さいほうがよい指標。将来 delta を追加するときは色の意味を反転する。
+  // Search Console は確定した日しか返さないので、GSC のタイルは他のタイルより数日古い日の値になる。
+  // どの日の値かをタイルに出す（gscDate が null なら期間内に確定した日がまだ無い）。
+  const gscAsOf = summary.tiles.gscDate ? `${summary.tiles.gscDate} 時点` : '確定した日がまだありません'
   const tiles = [
-    { source: 'SEARCH CONSOLE', label: 'クリック数', value: summary.tiles.clicks, delta: summary.tiles.delta.clicks },
-    { source: 'SEARCH CONSOLE', label: '表示回数', value: summary.tiles.impressions, delta: summary.tiles.delta.impressions },
-    { source: 'SEARCH CONSOLE', label: '平均掲載順位', value: summary.tiles.avgPosition },
+    { source: 'SEARCH CONSOLE', label: 'クリック数', value: summary.tiles.clicks, delta: summary.tiles.delta.clicks, asOf: gscAsOf },
+    { source: 'SEARCH CONSOLE', label: '表示回数', value: summary.tiles.impressions, delta: summary.tiles.delta.impressions, asOf: gscAsOf },
+    { source: 'SEARCH CONSOLE', label: '平均掲載順位', value: summary.tiles.avgPosition, asOf: gscAsOf },
     { source: 'CLOUDFLARE', label: '訪問数', value: summary.tiles.visits, delta: summary.tiles.delta.visits },
     { source: 'SUPABASE', label: '登録ユーザー', value: summary.tiles.usersTotal, delta: summary.tiles.delta.usersTotal },
     { source: 'SUPABASE', label: 'お気に入り合計', value: summary.tiles.favoritesTotal },
@@ -338,6 +341,7 @@ function KpiTiles({ summary }: { summary: Summary }) {
           <div>{tile.label}</div>
           <b className="dashboard-number" style={{ display: 'block', fontSize: 24 }}>{fmt(tile.value)}</b>
           {'delta' in tile && tile.delta !== undefined && <DeltaDisplay value={tile.delta} />}
+          {'asOf' in tile && <small className="dashboard-gsc-date" style={{ display: 'block' }}>{tile.asOf}</small>}
         </div>
       ))}
     </section>
@@ -348,6 +352,7 @@ function SearchPerformancePanel({ summary }: { summary: Summary }) {
   return (
     <section>
       <h2>検索パフォーマンス（Google Search Console）</h2>
+      <p className="sub">Search Console が確定していない直近の日は、0 ではなく欠測として線を切って表示します。</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: 12 }}>
         <div className="card">
           <h3>クリック数 / 日</h3>

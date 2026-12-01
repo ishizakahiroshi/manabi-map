@@ -44,7 +44,9 @@ function mountFresh() {
 // /legal/* と /guide/* のプリレンダー HTML は、埋め込んだ本文を Markdown で描いた結果を含む。
 // 描画器は初期バンドルから外してあるので（plan_legal-guide-markdown-split.md）、
 // **hydrate の前に読み終えておかないとサーバー HTML と食い違う。**
-// 取得に失敗したときは hydrate せず createRoot へ落とす（食い違ったまま引き継がない）。
+// 取得に失敗したときは hydrate せず（食い違ったまま引き継がない）、プリレンダーの HTML を
+// そのまま残す。静的な本文は描画器なしでも読める。createRoot へ落とすと本文を消して
+// エラーの帯だけになるので、そうしない。
 const needsMarkdownBeforeHydrate = /^\/(legal|guide)\//.test(location.pathname)
 
 if (
@@ -55,7 +57,9 @@ if (
   if (needsMarkdownBeforeHydrate) {
     loadMarkdownRuntime().then(
       () => hydrateRoot(container, tree),
-      () => mountFresh(),
+      () => {
+        // プリレンダーの本文を残す（上のコメント）。再読み込みすれば取り直す。
+      },
     )
   } else {
     hydrateRoot(container, tree)

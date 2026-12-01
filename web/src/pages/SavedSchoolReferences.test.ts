@@ -68,3 +68,31 @@ describe('saved cards without current public school information', () => {
     expect(failed).not.toContain('現在の公開一覧では')
   })
 })
+
+describe('my data export while public school information is not ready', () => {
+  const exportButton = (html: string) => {
+    const match = html.match(/<button[^>]*>⬇ マイデータをダウンロード（JSON）<\/button>/)
+    expect(match).not.toBeNull()
+    return match![0]
+  }
+
+  it('disables the download while the public school list is loading and says why', () => {
+    mocks.loading = true
+    const html = render('favorites')
+    expect(exportButton(html)).toContain('disabled=""')
+    expect(html).toMatch(/<p class="mydata-note">公開学校情報を読み込み中です。<\/p>/)
+  })
+
+  it('disables the download when the public school list failed to load and says why', () => {
+    mocks.error = 'synthetic failure'
+    const html = render('favorites')
+    expect(exportButton(html)).toContain('disabled=""')
+    expect(html).toMatch(/<p class="mydata-note">公開学校情報を取得できませんでした。<\/p>/)
+  })
+
+  it('keeps the download available once the public school list is ready', () => {
+    const html = render('favorites')
+    expect(exportButton(html)).not.toContain('disabled')
+    expect(html).toContain('1 校分')
+  })
+})

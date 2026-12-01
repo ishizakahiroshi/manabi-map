@@ -84,4 +84,4 @@ node scripts/admission/pdf-extract.mjs <pdf> --engine pymupdf --out <csv>   # Py
 
 福岡S02・長崎R8 capacityのようにCIDフォントで埋め込まれた表は、popplerでは字形を復元できずPyMuPDFが必要。
 
-抽出は完全ではない。学校名が確定しない行は`<out>.quarantine.csv`へ落ちるので、採否は人間が確認する。
+抽出は完全ではない。学校名が確定しない行（`name_unresolved`）と、定員〜合格者数の列に整数でない値・負の値が入った行（`numbers_unexpected`。倍率が列ずれで人数の欄に入った等）、値の欄に「－」などの数として読めない文字しか無い行（`numbers_unparsed`）は`<out>.quarantine.csv`へ落ちるので、採否は人間が確認する。全角の数字・カンマ・ピリオドは半角として読む。

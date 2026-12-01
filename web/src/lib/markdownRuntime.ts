@@ -34,12 +34,23 @@ export function getMarkdownRuntime(): MarkdownRuntime | null {
   return runtime
 }
 
-/** 描画器を読み込む。並行して何度呼ばれても取得は 1 回だけ。 */
+/**
+ * 描画器を読み込む。並行して何度呼ばれても取得は 1 回だけ。
+ * 失敗したら覚えておかず、次に呼ばれたときに取り直す（回線の瞬断で、その画面を開いている間
+ * ずっと失敗のままにしない）。
+ */
 export function loadMarkdownRuntime(): Promise<MarkdownRuntime> {
   if (runtime) return Promise.resolve(runtime)
-  loading ??= import('./markdownRuntimeImpl').then((module) => {
-    setMarkdownRuntime(module.markdownRuntime)
-    return module.markdownRuntime
-  })
+  if (!loading) {
+    const pending = import('./markdownRuntimeImpl').then((module) => {
+      const value = module.markdownRuntime
+      setMarkdownRuntime(value)
+      return value
+    })
+    loading = pending
+    pending.catch(() => {
+      if (loading === pending) loading = null
+    })
+  }
   return loading
 }
