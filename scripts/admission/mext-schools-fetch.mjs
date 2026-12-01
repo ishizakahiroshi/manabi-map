@@ -48,6 +48,7 @@
 
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { fetchWithRetry, sha256Buf } from './official-fetch.mjs';
 
 // 2026-05-20 時点で実測した MEXT content の日付トークン。MEXT が定期更新で
@@ -298,9 +299,10 @@ export async function run(args) {
   return { csvPath, manifestPath, rowCount: outputRows.length, manifest };
 }
 
+// import.meta.url は空白や日本語を % で符号化した file URL なので、argv[1] も同じ形へ直して比べる
+// （pdf-extract.mjs・gsi-batch-geocode.mjs と同じ判定）。
 function isMain() {
-  const invoked = process.argv[1] ? process.argv[1].replace(/\\/g, '/') : '';
-  return import.meta.url === `file://${invoked}` || import.meta.url.endsWith(invoked);
+  return import.meta.url === pathToFileURL(process.argv[1] ?? '').href;
 }
 
 if (isMain()) {

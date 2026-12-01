@@ -32,6 +32,11 @@ on:
 permissions:
   contents: read
 
+# 2 つの run が重なると、同じ key の有無の確認と PUT の間に割り込める。順番に回す。
+concurrency:
+  group: nightly-backup
+  cancel-in-progress: false
+
 jobs:
   backup:
     name: pg_dump -> encrypt -> R2
@@ -130,6 +135,20 @@ jobs:
             exit "$status"
           fi
 
+      # pg_dump が終了コード 0 でも、中身が読めない dump を正しい世代として扱わない。
+      # ここで落ちても upload は続ける(手元に残す)。古い世代の削除は飛ばし、run は最後に失敗させる。
+      # 目次はファイルに書いて捨てる(テーブル名などを log に出さない)。
+      - name: Check dump contents (pg_restore --list)
+        id: verify
+        run: |
+          if pg_restore --list backup.dump > toc.txt && [ -s toc.txt ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::pg_restore --list が通らないか、目次が空です。今回は古い世代を消しません。"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+          rm -f toc.txt
+
       - name: gzip
         run: gzip backup.dump
 
@@ -140,38 +159,90 @@ jobs:
           age -r "$BACKUP_AGE_PUBLIC_KEY" -o backup.dump.gz.age backup.dump.gz
           rm -f backup.dump.gz
 
+      # key の決め方は scripts/nightly-backup-plan.mjs(テストつき)。
+      #   schedule          -> nightly/YYYY-MM-DD.dump.gz.age(UTC の日付)
+      #   workflow_dispatch -> manual/<UTC 時刻>-<run id>-<attempt>.dump.gz.age
+      # nightly/ の key の形は変えない。scripts/local-data/backup_r2_live.py は nightly/ の下に
+      # この形から外れた key が 1 つでもあると一覧の取得全体を失敗させる。
+      # schedule の run は、同じ日付の nightly が既にあれば上書きせず nightly-extra/ に置く。
+      # manual/ と nightly-extra/ は自動削除の対象にしない(要らなくなったら手で消す)。
       - name: Upload to Cloudflare R2
+        id: upload
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: auto
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
-        run: |
-          DATE="$(date -u +%Y-%m-%d)"
-          aws --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" \
-            s3 cp backup.dump.gz.age "s3://${R2_BUCKET}/nightly/${DATE}.dump.gz.age"
-
-      - name: Rotate backups older than 30 days
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: auto
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
-          CUTOFF="$(date -u -d '30 days ago' +%Y-%m-%dT00:00:00.000Z)"
-          KEYS="$(aws --endpoint-url "$ENDPOINT" s3api list-objects-v2 \
-            --bucket "$R2_BUCKET" --prefix "nightly/" \
-            --query "Contents[?LastModified<=\`${CUTOFF}\`].Key" \
-            --output text)"
-          if [ -z "$KEYS" ] || [ "$KEYS" = "None" ]; then
-            echo "No objects older than 30 days."
+          NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          KEY="$(node scripts/nightly-backup-plan.mjs upload-key --event "$EVENT_NAME" --now "$NOW" --run-id "$RUN_ID" --attempt "$RUN_ATTEMPT")"
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            set +e
+            aws --endpoint-url "$ENDPOINT" s3api head-object \
+              --bucket "$R2_BUCKET" --key "$KEY" > /dev/null 2> head.err
+            head_status=$?
+            set -e
+            if [ "$head_status" -eq 0 ]; then
+              KEY="$(node scripts/nightly-backup-plan.mjs upload-key --event "$EVENT_NAME" --now "$NOW" --run-id "$RUN_ID" --attempt "$RUN_ATTEMPT" --exists)"
+              echo "::warning::同じ日付の nightly が既にあるため上書きせず、${KEY} に置きます。"
+            elif ! grep -q '(404)' head.err; then
+              rm -f head.err
+              echo "::error::既存の key の確認が 404 以外で失敗しました。上書きを避けるため止めます。"
+              exit 1
+            fi
+            rm -f head.err
+          fi
+          aws --endpoint-url "$ENDPOINT" s3 cp backup.dump.gz.age "s3://${R2_BUCKET}/${KEY}"
+          echo "key=${KEY}" >> "$GITHUB_OUTPUT"
+          echo "size=$(stat -c %s backup.dump.gz.age)" >> "$GITHUB_OUTPUT"
+
+      # 削除の対象は scripts/nightly-backup-plan.mjs が決める。
+      # 新しい方から 30 世代(key の名前順)は消さない。止めていた期間が 30 日を超えても、
+      # 再開した最初の回で過去の世代を全部消さないため。その外で、LastModified が 30 日前の
+      # 0 時(UTC)以前のものだけを消す。nightly/YYYY-MM-DD.dump.gz.age の形でない key は消さない。
+      # 次のときは消さずに run を失敗させる: 中身の確認が通っていない・今回の upload が一覧に無い・
+      # 一覧の大きさが upload したファイルと違う・前の世代の半分より小さい。
+      - name: Rotate nightly backups (keep newest 30, then older than 30 days)
+        if: github.event_name == 'schedule' && startsWith(steps.upload.outputs.key, 'nightly/')
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          DUMP_OK: ${{ steps.verify.outputs.ok }}
+          CURRENT_KEY: ${{ steps.upload.outputs.key }}
+          CURRENT_SIZE: ${{ steps.upload.outputs.size }}
+        run: |
+          if [ "$DUMP_OK" != "true" ]; then
+            echo "::error::dump の中身の確認が通っていないため、古い世代を消しません。"
+            exit 1
+          fi
+          ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          aws --endpoint-url "$ENDPOINT" s3api list-objects-v2 \
+            --bucket "$R2_BUCKET" --prefix "nightly/" --output json > listing.json
+          NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          KEYS="$(node scripts/nightly-backup-plan.mjs rotate --listing listing.json --now "$NOW" \
+            --current-key "$CURRENT_KEY" --current-size "$CURRENT_SIZE")"
+          rm -f listing.json
+          if [ -z "$KEYS" ]; then
+            echo "No generations to delete."
             exit 0
           fi
-          echo "$KEYS" | tr '\t' '\n' | while IFS= read -r key; do
+          printf '%s\n' "$KEYS" | while IFS= read -r key; do
             [ -n "$key" ] || continue
-            echo "Deleting s3://${R2_BUCKET}/${key}"
+            echo "Deleting ${key}"
             aws --endpoint-url "$ENDPOINT" s3 rm "s3://${R2_BUCKET}/${key}"
           done
+
+      # manual の run(rotate を回さない)でも、中身の確認が通らなかったことを run の失敗で知らせる。
+      - name: Fail when the dump check did not pass
+        if: steps.verify.outputs.ok != 'true'
+        run: |
+          echo "::error::dump の中身の確認(pg_restore --list)が通りませんでした。upload した世代を復元試験で確かめてください。"
+          exit 1

@@ -10,18 +10,16 @@ import { supabase } from './supabase'
  *   下の EventPropsMap で固定 union にしており、住所文字列・氏名・LINE 表示名・
  *   自宅座標のような PII キーは *そもそも型に存在しない* ため代入できない
  *   （リテラル呼び出しでは余剰プロパティチェックでコンパイルエラーになる）。
- * - session_id は localStorage 発行の UUID（cookie 不使用・クッキーレス）。端末に永続する
- *   匿名の識別子で、個人と結び付ける経路は持たない。**サインアウトでは破棄する**
- *   （contexts/AppContext.tsx の SIGNED_OUT_CLEARED_KEYS）。1 台を家族で共有する前提の
- *   製品なので、破棄しないと次に使う人の記録へ前の利用者と同じ ID が付く。
- *   集計は events_summary_daily の日次 `count(distinct session_id)` だけで、日をまたいで
- *   同一人物を追う経路は無い。流量制限も session_id を数え方に使わない
- *   （202609180103_v0.9_events_rate_limit_namespace.sql）。よって発行し直しても集計は壊れない。
+ * - session_id は localStorage に置く「その日（JST）だけの」匿名の ID（cookie 不使用）。
+ *   形は `YYYYMMDD-<UUID>` で、日付が変わったら作り直すので、日をまたいで同じ端末を
+ *   追えない。**サインアウトでも破棄する**（contexts/AppContext.tsx の SIGNED_OUT_CLEARED_KEYS）。
+ *   1 台を家族で共有する前提の製品なので、破棄しないと次に使う人の記録へ前の利用者と同じ ID が付く。
+ *   集計は日次の `count(distinct session_id)` だけ。流量制限も session_id を数え方に使わない
+ *   （202611300201_events_no_cross_day_tracking.sql）。よって発行し直しても集計は壊れない。
  * - INSERT は fire-and-forget。失敗（オフライン / RLS 拒否 / migration 未適用中の
  *   404・403）はすべて握りつぶし、UX には一切影響させない。
- * - user_id は現在のセッションから取得して載せる（uuid のみ・PII ではない）。
- *   RLS の with_check（user_id is null or = auth.uid()）を満たすため、他人の
- *   user_id を詐称することは構造上できない。
+ * - user_id は送らない。ログイン前後の記録がアカウントに結び付かないようにするため。
+ *   DB の trigger も user_id を常に空にする（202611300201）。
  * - school_id は events テーブルのトップレベル列へ、その他は props(jsonb) へ入れる。
  */
 
@@ -124,9 +122,6 @@ async function sendEvent<T extends AnalyticsEventType>(type: T, props: EventProp
     // オフライン時は捨てる（キューに積んで後送りはしない）
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return
 
-    const { data } = await supabase.auth.getSession()
-    const userId = data.session?.user.id ?? null
-
     // school_id はトップレベル列へ、それ以外を props(jsonb) へ振り分ける
     const { school_id, ...rest } = props as WithSchoolId & Record<string, unknown>
 
@@ -134,7 +129,6 @@ async function sendEvent<T extends AnalyticsEventType>(type: T, props: EventProp
     // 返り値の error は敢えて見ない（migration 未適用中は 404/403 になるが UX 非影響）
     await supabase.from('events').insert({
       event_type: type,
-      user_id: userId,
       school_id: school_id ?? null,
       props: { ...rest, ...getAdViaProp() },
       session_id: getAnalyticsSessionId(),
@@ -144,15 +138,22 @@ async function sendEvent<T extends AnalyticsEventType>(type: T, props: EventProp
   }
 }
 
+/** JST の日付を YYYYMMDD で返す（端末の時刻帯に依らない） */
+function jstDayKey(now: Date): string {
+  return new Date(now.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10).replace(/-/g, '')
+}
+
 /**
- * localStorage に永続する匿名 session_id を取得（無ければ発行）。cookie は使わない。
- * サインアウトでキーが消えるので、次の記録では新しい ID がここで発行される。
+ * その日（JST）だけの匿名 session_id を取得（無ければ・日付が違えば発行）。cookie は使わない。
+ * 日付の無い以前の形式の ID は使い続けない。サインアウトでもキーが消え、次の記録で作り直す。
+ * `now` はテスト用の差し替え口。
  */
-export function getAnalyticsSessionId(): string {
+export function getAnalyticsSessionId(now: Date = new Date()): string {
   try {
+    const prefix = `${jstDayKey(now)}-`
     let id = localStorage.getItem(ANALYTICS_SESSION_STORAGE_KEY)
-    if (!id) {
-      id = createId()
+    if (!id || !id.startsWith(prefix)) {
+      id = prefix + createId()
       localStorage.setItem(ANALYTICS_SESSION_STORAGE_KEY, id)
     }
     return id
@@ -162,7 +163,7 @@ export function getAnalyticsSessionId(): string {
   }
 }
 
-/** UUID（events.session_id の 64 文字制約に十分収まる 36 文字） */
+/** UUID（36 文字。日付の 9 文字を前に付けても events.session_id の 64 文字制約に収まる） */
 function createId(): string {
   try {
     if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID()

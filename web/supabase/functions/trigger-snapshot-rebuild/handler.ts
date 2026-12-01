@@ -1,4 +1,5 @@
-const ALLOWED_ORIGINS = new Set(['https://manabi-map.app', 'https://school.manabi-map.app', 'http://localhost:5173', 'http://127.0.0.1:5173'])
+// Keep in step with web/data/deployment-targets.json (handler.test.ts checks every target origin).
+const ALLOWED_ORIGINS = new Set(['https://manabi-map.app', 'https://school.manabi-map.app', 'https://high-school.manabi-map.app', 'http://localhost:5173', 'http://127.0.0.1:5173'])
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const STATES = new Set(['received', 'claimed', 'adopted', 'generated', 'publication_confirmed', 'blocked', 'rejected'])
 

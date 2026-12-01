@@ -3,7 +3,7 @@ import { getMarkdownRuntime, loadMarkdownRuntime } from '../lib/markdownRuntime'
 import { useI18n } from '../contexts/I18nContext'
 import { useGoBack } from '../hooks/useGoBack'
 import { getInitialData } from '../lib/initialData'
-import { sanitizeLegalHref } from '../lib/legalUrl'
+import { legalMarkdownOptions } from '../lib/legalMarkdownComponents'
 
 interface Props {
   doc: 'terms' | 'privacy' | 'third-party' | 'deviation-methodology'
@@ -47,7 +47,9 @@ export function LegalPage({ doc }: Props) {
     return () => {
       alive = false
     }
-  }, [markdown])
+    // doc も入れる: 読み込みに失敗したあと別の文書へ移ったら、描画器を取り直す
+    // （入れないと下の effect が error を消したまま「読み込み中」で止まる）。
+  }, [markdown, doc])
 
   const title =
     doc === 'terms'
@@ -98,21 +100,7 @@ export function LegalPage({ doc }: Props) {
         {body != null && markdown != null && (
           <markdown.Markdown
             remarkPlugins={[markdown.remarkGfm]}
-            components={{
-              a: ({ href, children, ...rest }) => {
-                const { safe, isExternal } = sanitizeLegalHref(href)
-                return (
-                  <a
-                    href={safe}
-                    target={isExternal ? '_blank' : undefined}
-                    rel={isExternal ? 'noopener noreferrer' : undefined}
-                    {...rest}
-                  >
-                    {children}
-                  </a>
-                )
-              },
-            }}
+            {...legalMarkdownOptions}
           >
             {body}
           </markdown.Markdown>

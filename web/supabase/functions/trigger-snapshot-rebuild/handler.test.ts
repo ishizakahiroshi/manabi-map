@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { createPublicationIntakeHandler } from './handler.ts'
 const id = '00000000-0000-4000-8000-000000000001'
 const generation = 'a'.repeat(64)
@@ -29,6 +30,22 @@ test('invalid, oversized, foreign-origin and old empty-body calls never reach RP
   for (const body of [{}, { request_id: id, expected_generation: 'a'.repeat(10) }, { request_id: id, expected_generation: generation, hook: 'x' }, 'x'.repeat(5000)]) assert.equal((await handler(request(body))).status, 400)
   assert.equal((await handler(request(undefined, 'https://untrusted.invalid'))).status, 403)
   assert.equal(calls, 0)
+})
+test('every deployed app origin passes preflight and reaches the RPC', async () => {
+  const targets = JSON.parse(readFileSync(new URL('../../../data/deployment-targets.json', import.meta.url), 'utf8')).targets as Record<string, { origin: string }>
+  const origins = Object.values(targets).map(target => target.origin)
+  assert.ok(origins.includes('https://high-school.manabi-map.app'))
+  for (const origin of origins) {
+    let calls = 0
+    const handler = createPublicationIntakeHandler({ ...options, fetchImpl: async () => { calls++; return Response.json([{ request_id: id, state: 'received' }]) } })
+    const preflight = await handler(new Request('https://edge.invalid/intake', { method: 'OPTIONS', headers: { origin } }))
+    assert.equal(preflight.status, 204, origin)
+    assert.equal(preflight.headers.get('access-control-allow-origin'), origin)
+    const result = await handler(request(undefined, origin))
+    assert.equal(result.status, 202, origin)
+    assert.equal(result.headers.get('access-control-allow-origin'), origin)
+    assert.equal(calls, 1, origin)
+  }
 })
 test('upstream errors and invalid receipts never disclose bodies or report acceptance', async () => {
   for (const response of [new Response('private upstream diagnostic', { status: 403 }), Response.json([]), Response.json([{ request_id: id, state: 'unknown' }]), Response.json('x'.repeat(17000))]) {

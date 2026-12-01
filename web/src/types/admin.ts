@@ -11,6 +11,8 @@ export interface Summary {
     clicks: number
     impressions: number
     avgPosition: number | null
+    /** Day the Search Console tiles describe; GSC lags a few days behind the other tiles. */
+    gscDate: string | null
     visits: number
     usersTotal: number
     favoritesTotal: number
@@ -23,8 +25,9 @@ export interface Summary {
   }
   series: {
     dates: string[]
-    clicks: number[]
-    impressions: number[]
+    /** null = Search Console has not finalised that day yet (missing, not 0). */
+    clicks: (number | null)[]
+    impressions: (number | null)[]
     visits: number[]
     newUsers: number[]
   }

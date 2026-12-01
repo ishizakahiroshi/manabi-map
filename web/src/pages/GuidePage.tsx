@@ -45,7 +45,9 @@ export function GuidePage({ slug }: Props) {
     return () => {
       alive = false
     }
-  }, [markdown])
+    // slug も入れる: 読み込みに失敗したあと別のガイドへ移ったら、描画器を取り直す
+    // （入れないと下の effect が error を消したまま「読み込み中」で止まる）。
+  }, [markdown, slug])
 
   useEffect(() => {
     if (!guide) return
