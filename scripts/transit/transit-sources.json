@@ -9,7 +9,7 @@
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/deed.ja",
       "attribution": "出典: 安中市「安中市路線バス（あんバス）」GTFSデータ（CC BY 4.0）を加工して作成",
-      "attributionConfirmed": false,
+      "attributionConfirmed": true,
       "enabled": true,
       "acquire": "direct",
       "checked": "2026-12-01"
@@ -21,8 +21,8 @@
       "url": "https://api.gtfs-data.jp/v2/organizations/gunma-otacity/feeds/ootacitybus/files/feed.zip",
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/deed.ja",
-      "attribution": "出典: 太田市「太田市営バス」GTFSデータ（CC BY 4.0）を加工して作成",
-      "attributionConfirmed": false,
+      "attribution": "この通学時間の目安（通える時間と朝の便数）は、以下の著作物を加工して利用しています。太田市営バス GTFSデータ、太田市、クリエイティブ・コモンズ・ライセンス 表示4.0 国際（https://creativecommons.org/licenses/by/4.0/deed.ja）",
+      "attributionConfirmed": true,
       "enabled": true,
       "acquire": "direct",
       "checked": "2026-12-01"
@@ -35,7 +35,7 @@
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/deed.ja",
       "attribution": "出典: 永井運輸株式会社「永井バス」GTFSデータ（CC BY 4.0）を加工して作成",
-      "attributionConfirmed": false,
+      "attributionConfirmed": true,
       "enabled": true,
       "acquire": "direct",
       "checked": "2026-12-01"
@@ -48,7 +48,7 @@
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/deed.ja",
       "attribution": "出典: 大泉町「広域公共バス「あおぞら」」GTFSデータ（CC BY 4.0）を加工して作成",
-      "attributionConfirmed": false,
+      "attributionConfirmed": true,
       "enabled": true,
       "acquire": "direct",
       "checked": "2026-12-01"
