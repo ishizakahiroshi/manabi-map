@@ -42,6 +42,31 @@ following providers (selectable via `VITE_GEOCODER`):
 - Attribution: `© OpenStreetMap contributors`, https://www.openstreetmap.org/copyright
 - Usage policy: https://operations.osmfoundation.org/policies/nominatim/
 
+## Timetable Data (commute-area and stop-frequency features)
+
+Commute-area ("通える時間") and stop-frequency data are precomputed from the four
+public bus timetable feeds (GTFS) below. All four are licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/deed.ja), are listed on the GTFS Data
+Repository (gtfs-data.jp), and are processed (service-day selection, stop matching,
+reach-grid computation) before use. Railway timetables are not used.
+
+| Operator (data provider) | Data | Data page | License |
+|---|---|---|---|
+| 安中市 | 安中市路線バス（あんバス） | https://gtfs-data.jp/organization/annakacity/feed/annakashi-rosenbus | CC BY 4.0 |
+| 太田市 | 太田市営バス | https://gtfs-data.jp/organization/gunma-otacity/feed/ootacitybus | CC BY 4.0 |
+| 永井運輸株式会社 | 永井バス | https://gtfs-data.jp/organization/nagai-unyu/feed/Nagaibus | CC BY 4.0 |
+| 大泉町 | 広域公共バス「あおぞら」 | https://gtfs-data.jp/organization/oizumitown/feed/kouikikoukyoubasuaozora | CC BY 4.0 |
+
+- Attribution wording: none of the four providers designates a wording (checked
+  2026-12-01 on the data-page addresses above and the feed metadata that the
+  repository publishes for each). As the CC BY 4.0 notice, the operator name and
+  data name are given as `出典: <事業者名>「<データ名>」GTFSデータ（CC BY 4.0）を加工して作成`.
+  If a provider later designates a wording, that wording replaces this form.
+- Road data: OpenStreetMap data is not used to compute commute areas. Walking is
+  approximated by straight-line distance. The OpenStreetMap notice for map tiles above is unchanged.
+- Machine-readable list: `scripts/transit/transit-sources.json` (operator, license,
+  attribution, whether the wording was confirmed, enabled or not).
+
 ## Runtime Dependencies
 
 | Package | License | Project |
