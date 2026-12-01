@@ -52,10 +52,10 @@ reach-grid computation) before use. Railway timetables are not used.
 
 | Operator (data provider) | Data | Data page | License |
 |---|---|---|---|
-| 安中市 | 安中市路線バス（あんバス） | https://gtfs-data.jp/organization/annakacity/feed/annakashi-rosenbus | CC BY 4.0 |
-| 太田市 | 太田市営バス | https://gtfs-data.jp/organization/gunma-otacity/feed/ootacitybus | CC BY 4.0 |
-| 永井運輸株式会社 | 永井バス | https://gtfs-data.jp/organization/nagai-unyu/feed/Nagaibus | CC BY 4.0 |
-| 大泉町 | 広域公共バス「あおぞら」 | https://gtfs-data.jp/organization/oizumitown/feed/kouikikoukyoubasuaozora | CC BY 4.0 |
+| 安中市 | 安中市路線バス（あんバス） | https://gtfs-data.jp/search?target_feed=annakacity*annakashi-rosenbus | CC BY 4.0 |
+| 太田市 | 太田市営バス | https://gtfs-data.jp/search?target_feed=gunma-otacity*ootacitybus | CC BY 4.0 |
+| 永井運輸株式会社 | 永井バス | https://gtfs-data.jp/search?target_feed=nagai-unyu*Nagaibus | CC BY 4.0 |
+| 大泉町 | 広域公共バス「あおぞら」 | https://gtfs-data.jp/search?target_feed=oizumitown*kouikikoukyoubasuaozora | CC BY 4.0 |
 
 - Attribution wording: none of the four providers designates a wording (checked
   2026-12-01 on the data-page addresses above and the feed metadata that the
