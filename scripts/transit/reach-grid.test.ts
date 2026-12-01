@@ -1,7 +1,9 @@
 // reach-grid.ts / reach-grid-encode.ts のテスト。共通ベクトル reach-grid-vectors.json は
 // 学校側リポの web/src/lib/reach-grid-vectors.json と同じ内容に保つ（片方を直したらもう片方も直す）。
+// 2 つが同じ内容かは、下の「共通ベクトルの指紋」のテストが見張る（両リポに同じ指紋の値を書く）。
 
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -34,9 +36,62 @@ type Vectors = {
   invalid: { name: string; hex: string }[];
 };
 
-const vectors: Vectors = JSON.parse(
+/** 先頭の BOM（U+FEFF）を外す。保存した道具の違いで付いても、同じ中身として読む */
+const stripBom = (text: string): string => (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
+
+// 学校側の JSON の import と同じく、BOM の有無でテストが落ちないようにする
+const vectorsText = stripBom(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), "reach-grid-vectors.json"), "utf8"),
 );
+const vectors: Vectors = JSON.parse(vectorsText);
+
+/**
+ * 共通ベクトルの指紋（下の vectorsFingerprint の値）。学校側リポの web/src/lib/reachGrid.test.ts にも同じ値を書く。
+ * ベクトルを直すときは、両リポのファイルとこの値を同じ変更の単位で直す（手順は fingerprintMismatchMessage）。
+ */
+const REACH_GRID_VECTORS_SHA256 = "b1d2afaf3c64d6c5f6542d7c109cf97c6db07d7d4dc5c714e81a803144fc7015";
+
+/**
+ * JSON の値を決まった形の 1 本の文字列にする。オブジェクトのキーは並べ替え、空白と改行は入れない。
+ * 改行の種類・字下げ・キーの順・数の書き方（139 と 139.0）・文字のエスケープの違いは結果に出ない。
+ */
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    const obj = value as Record<string, unknown>;
+    return `{${Object.keys(obj)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+/** ファイルの中身から指紋（SHA-256 の 16 進）を出す。先頭の BOM は外してから読む */
+function vectorsFingerprint(text: string): string {
+  const canonical = canonicalJson(JSON.parse(stripBom(text)));
+  return createHash("sha256").update(canonical, "utf8").digest("hex");
+}
+
+/** 指紋が違うときの文。もう片方のリポのファイルの場所と、両方を同じ変更の単位で直す手順を書く */
+const fingerprintMismatchMessage = (actual: string): string =>
+  [
+    "共通ベクトル scripts/transit/reach-grid-vectors.json の指紋が、決めた値と違う。",
+    `  決めた値: ${REACH_GRID_VECTORS_SHA256}`,
+    `  今の値:   ${actual}`,
+    "このファイルは、学校側リポ（manabi-map-school）の web/src/lib/reach-grid-vectors.json と同じ内容に保つ。",
+    "片方だけ直すと、両方のテストが通ったまま、画面（学校側）とバッチ（公開側）で格子の判定がずれる。",
+    "直し方（両方のファイルと両方の指紋の値を、同じ変更の単位で直す）:",
+    "  1. 2 つのファイルに同じ変更を入れる",
+    "     公開 manabi-map: scripts/transit/reach-grid-vectors.json",
+    "     学校 manabi-map-school: web/src/lib/reach-grid-vectors.json",
+    "  2. 両方のリポでこのテストを回し、「今の値」が 2 つのリポで同じになることを確かめる",
+    "  3. その値を、両方のテストの REACH_GRID_VECTORS_SHA256 に書く",
+    "     公開 manabi-map: scripts/transit/reach-grid.test.ts",
+    "     学校 manabi-map-school: web/src/lib/reachGrid.test.ts",
+    "  4. 2 つのリポの変更を同じタスクのブランチで commit し、一緒に取り込む",
+    "ベクトルを変えるつもりが無かったなら、このファイルの変更を元に戻す。",
+  ].join("\n");
 
 const fromHex = (hex: string): Uint8Array => new Uint8Array(Buffer.from(hex, "hex"));
 const toHex = (bytes: Uint8Array): string => Buffer.from(bytes).toString("hex");
@@ -55,6 +110,11 @@ function expand(c: Vectors["roundtrip"][number]): Map<number, ReachClass> {
   }
   return m;
 }
+
+test("共通ベクトルの指紋が決めた値と一致（学校側リポのベクトルと同じ内容）", () => {
+  const actual = vectorsFingerprint(vectorsText);
+  assert.equal(actual, REACH_GRID_VECTORS_SHA256, fingerprintMismatchMessage(actual));
+});
 
 test("緯度経度 → 格子（共通ベクトル）", () => {
   for (const v of vectors.latLngToCell) {
