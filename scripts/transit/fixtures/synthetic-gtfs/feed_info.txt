@@ -1,0 +1,2 @@
+feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date,feed_version
+合成フィード,https://example.invalid/,ja,20300101,20301231,synthetic-1

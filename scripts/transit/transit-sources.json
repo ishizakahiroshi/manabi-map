@@ -1,0 +1,85 @@
+{
+  "_note": "時刻表データの入手元一覧。enabled: true のものだけを fetch-sources.ts が取得する。G1（2026-12-01 本人承認）で直リンクの4件だけを使う。確認日 2026-12-01。",
+  "sources": [
+    {
+      "id": "annaka-anbus",
+      "operator": "安中市",
+      "scope": "安中市路線バス（あんバス）",
+      "url": "https://api.gtfs-data.jp/v2/organizations/annakacity/feeds/annakashi-rosenbus/files/feed.zip",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+      "attribution": "出典: 安中市「安中市路線バス（あんバス）」GTFSデータ（CC BY 4.0）を加工して作成",
+      "attributionConfirmed": true,
+      "enabled": true,
+      "acquire": "direct",
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "ota-citybus",
+      "operator": "太田市",
+      "scope": "太田市営バス",
+      "url": "https://api.gtfs-data.jp/v2/organizations/gunma-otacity/feeds/ootacitybus/files/feed.zip",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+      "attribution": "この通学時間の目安（通える時間と朝の便数）は、以下の著作物を加工して利用しています。太田市営バス GTFSデータ、太田市、クリエイティブ・コモンズ・ライセンス 表示4.0 国際（https://creativecommons.org/licenses/by/4.0/deed.ja）",
+      "attributionConfirmed": true,
+      "enabled": true,
+      "acquire": "direct",
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "nagai-bus",
+      "operator": "永井運輸株式会社",
+      "scope": "永井バス",
+      "url": "https://api.gtfs-data.jp/v2/organizations/nagai-unyu/feeds/Nagaibus/files/feed.zip",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+      "attribution": "出典: 永井運輸株式会社「永井バス」GTFSデータ（CC BY 4.0）を加工して作成",
+      "attributionConfirmed": true,
+      "enabled": true,
+      "acquire": "direct",
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "oizumi-aozora",
+      "operator": "大泉町",
+      "scope": "広域公共バス「あおぞら」",
+      "url": "https://api.gtfs-data.jp/v2/organizations/oizumitown/feeds/kouikikoukyoubasuaozora/files/feed.zip",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+      "attribution": "出典: 大泉町「広域公共バス「あおぞら」」GTFSデータ（CC BY 4.0）を加工して作成",
+      "attributionConfirmed": true,
+      "enabled": true,
+      "acquire": "direct",
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "joshin-kanko-bus",
+      "operator": "株式会社上信観光バス 乗合事業課",
+      "scope": "未確認",
+      "url": "https://ckan.odpt.org/dataset/joshin_kanko_bus_all_lines",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+      "attribution": "未確認",
+      "attributionConfirmed": false,
+      "enabled": false,
+      "disabledReason": "開発者サイトでのユーザー登録が要るため取得しない（G1 の対象外）",
+      "acquire": "registration",
+      "checked": "2026-12-01"
+    },
+    {
+      "id": "asahi-bus",
+      "operator": "朝日自動車株式会社",
+      "scope": "埼玉・茨城・群馬・東京の路線バス（群馬の範囲は未確認）",
+      "url": "https://ckan.odpt.org/dataset/asahi_bus_20261001",
+      "license": "公共交通オープンデータ基本ライセンス（条文未読）",
+      "licenseUrl": "https://developer.odpt.org/terms",
+      "attribution": "未確認",
+      "attributionConfirmed": false,
+      "enabled": false,
+      "disabledReason": "登録が要る可能性があり、ライセンス条文も未読のため取得しない（G1 の対象外）",
+      "acquire": "registration-unconfirmed",
+      "checked": "2026-12-01"
+    }
+  ]
+}

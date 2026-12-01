@@ -1,0 +1,139 @@
+name: Transit reach monthly
+
+# 到達圏・便数データの月次の自動実行（next-services T05-05）。手作業なしで 取得 → 検証 → 計算 → QA → 容量検査 → 公開 まで回す。
+#
+# 県ごとに回る（T10-02）: 回す県の一覧は scripts/transit/prefectures.json の enabled: true の県（plan ジョブが matrix にする）。
+#   県を足すときの手順は docs/local/next-services/tasks/TEMPLATE-prefecture.md。1 つの県が失敗しても、ほかの県は止まらず（fail-fast: false）、
+#   失敗した県の transit-data は前の世代のまま。県の公開は 1 県ずつ順に行う（max-parallel: 1。同じ branch への push が重ならないように）。
+#
+# 動く条件: リポの変数 TRANSIT_MONTHLY_ENABLED が 'true' のときだけ。無い・false なら、ジョブは skip され何もしない。
+#   変数を true にするのは G5（本人の承認）。それまでは schedule も workflow_dispatch も何もしない。
+#   schedule と workflow_dispatch は、この workflow がリポの既定の branch（main）にあるときだけ動く。
+# 秘密は使わない。書き込みは Actions 組み込みの GITHUB_TOKEN（contents: write）だけ。時刻表の取得は公開データの直リンク（認証なし）。
+# 手元でも同じ入口を回せる: cd web && pnpm transit:monthly -- --out <作業の置き場> --publish-dir <束の置き場>（本体は scripts/transit/run-monthly.ts）。
+#
+# 公開（前の世代を消さずに置き換える）: 公開用 branch `transit-data` の、その県の置き場（`transit/reach/<slug>/` と `transit/stop-frequency/<県コード>.json`）を、検査を通した束で入れ替えて 1 commit 足す。
+#   前の世代は git の履歴に残る（戻し方は docs/local/next-services/runbook-transit-monthly.md）。
+#   検査のどこかで失敗したらこの段へ進まず、transit-data は前の世代のまま。
+#   【G5 で置き場が変わったら直す段】公開の段（最後の step）は ADR adr-transit-delivery.md の推奨（公開リポの transit-data branch +
+#   Cloudflare の Git 連携で静的アセットの Worker に配る）に合わせてある。別の置き場に決まったら、この step だけを差し替える。
+
+on:
+  schedule:
+    # 毎月 2 日 04:17 JST（= 前日 19:17 UTC）。窓口の時刻表が月初に更新されるのを待つ位置。分は :00 を避けて混雑を外す。
+    - cron: '17 19 1 * *'
+  workflow_dispatch: {}
+
+# 既定は読み取りだけ。書き込み権限は下のジョブに限る。
+permissions:
+  contents: read
+
+# 月次は常に 1 本。前の実行が終わるまで待つ（途中で止めると transit-data への push が中途半端になりうるので cancel しない）。
+concurrency:
+  group: transit-reach-monthly
+  cancel-in-progress: false
+
+jobs:
+  # 回す県の一覧を作る（prefectures.json の enabled な県）。変数が true のときだけ。
+  plan:
+    name: list enabled prefectures
+    if: vars.TRANSIT_MONTHLY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+
+      - name: Build matrix
+        id: matrix
+        run: echo "matrix=$(node scripts/transit/prefectures.ts --enabled-matrix)" >> "$GITHUB_OUTPUT"
+
+  monthly:
+    name: ${{ matrix.slug }} (fetch, validate, compute, QA, publish)
+    needs: plan
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    # 変数が true のときだけ動く。変数が無い（空）・false なら skip。有効な県が 0 件のときも skip（空の matrix は workflow のエラーになるため）。
+    if: vars.TRANSIT_MONTHLY_ENABLED == 'true' && needs.plan.outputs.matrix != '{"include":[]}'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # transit-data への push のためだけ。下の最後の step 以外ではトークンを渡さない
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false # 計算の段では、書き込めるトークンを git の設定に残さない
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+
+      # 取得 → 検証 → 計算 → QA → 容量検査 → 便数 → 束の組み立て。依存パッケージは要らない（Node だけ）。
+      # どこかで失敗したら終了コード 1 で、束（公開用の置き場）は作られない。
+      - name: Fetch, validate, compute, QA, budget check, assemble bundle
+        run: |
+          node scripts/transit/run-monthly.ts \
+            --out "$RUNNER_TEMP/transit-out" \
+            --publish-dir "$RUNNER_TEMP/transit-publish" \
+            --prefecture "${{ matrix.slug }}"
+
+      # 【公開の段】成功したときだけ（上の step が失敗したら実行されない）。GITHUB_TOKEN は、この step にだけ渡す。
+      - name: Publish to transit-data (replace transit/, keep history)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SLUG="${{ matrix.slug }}"
+          CODE="${{ matrix.code }}"
+          BUNDLE="$RUNNER_TEMP/transit-publish"
+          test -f "$BUNDLE"/transit/reach/"$SLUG"/reach-index.json
+          GENERATION="$(jq -r .generation "$BUNDLE"/transit/reach/"$SLUG"/reach-index.json)"
+          URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          PUB="$RUNNER_TEMP/transit-data-branch"
+
+          # transit-data があれば取り、無ければ（最初の 1 回）履歴の無い branch として始める。ls-remote のその他の失敗は止める。
+          set +e
+          git ls-remote --exit-code --heads "$URL" transit-data > /dev/null 2>&1
+          rc=$?
+          set -e
+          if [ "$rc" -eq 0 ]; then
+            git clone --quiet --depth 50 --branch transit-data "$URL" "$PUB"
+            git -C "$PUB" remote set-url origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          elif [ "$rc" -eq 2 ]; then
+            git init --quiet "$PUB"
+            git -C "$PUB" checkout --quiet --orphan transit-data
+          else
+            echo "ls-remote が失敗しました（終了コード $rc）。公開しません" >&2
+            exit 1
+          fi
+
+          # 置き換えるのはこの県の置き場だけ（transit/reach/<slug>/ と transit/stop-frequency/<県コード>.json。ほかの県は触らない）。
+          # 前の世代の .bin が残らないよう、県の置き場はいったん消して入れ直す。
+          rm -rf "$PUB/transit/reach/$SLUG" "$PUB/transit/stop-frequency/$CODE.json"
+          mkdir -p "$PUB/transit/reach" "$PUB/transit/stop-frequency"
+          cp -R "$BUNDLE/transit/reach/$SLUG" "$PUB/transit/reach/$SLUG"
+          cp "$BUNDLE/transit/stop-frequency/$CODE.json" "$PUB/transit/stop-frequency/$CODE.json"
+          cd "$PUB"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A transit
+          if git diff --cached --quiet; then
+            echo "前の世代と同じ内容です。push しません"
+            exit 0
+          fi
+          git commit --quiet -m "transit-data: ${SLUG} generation ${GENERATION} (run ${GITHUB_RUN_ID})"
+          git push --quiet "$URL" HEAD:refs/heads/transit-data
+          echo "公開しました: ${SLUG} generation ${GENERATION}"

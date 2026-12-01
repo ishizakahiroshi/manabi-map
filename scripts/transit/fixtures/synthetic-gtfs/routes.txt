@@ -1,0 +1,4 @@
+route_id,agency_id,route_short_name,route_long_name,route_type
+R1,A1,1号線,合成1号線,3
+R2,A1,2号線,合成2号線,3
+R3,A1,3号線,合成3号線,3
