@@ -7,6 +7,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateRawSync } from "node:zlib";
+import { HOLIDAYS_CONFIRMED_THROUGH, HOLIDAY_YEAR_MAX, isJapaneseHoliday, unconfirmedHolidayWarning } from "./jp-holidays.ts";
 import { findPrefecture, loadRegistry } from "./prefectures.ts";
 
 export const REQUIRED_FILES = ["agency.txt", "stops.txt", "routes.txt", "trips.txt", "stop_times.txt"];
@@ -20,17 +21,8 @@ export const MORNING_FROM = 6 * 3600 + 30 * 60;
 export const MORNING_TO = 8 * 3600 + 30 * 60;
 
 // ---- 代表日の決め方（spec-reach 2.1 に合わせる） ----
-// 祝日: 内閣府の「国民の祝日」（振替休日・国民の休日を含む）を 2026〜2027 年について手で書いた表。
-// 28 年以降は表が無いので、代表日の探索が 2027-12-31 を超えたら止まる（表の更新が要る）。
-export const HOLIDAYS = new Set([
-  "20260101", "20260112", "20260211", "20260223", "20260320", "20260429", "20260503", "20260504",
-  "20260505", "20260506", "20260720", "20260811", "20260921", "20260922", "20260923", "20261012",
-  "20261103", "20261123",
-  "20270101", "20270111", "20270211", "20270223", "20270321", "20270322", "20270429", "20270503",
-  "20270504", "20270505", "20270719", "20270811", "20270920", "20270923", "20271011", "20271103",
-  "20271123",
-]);
-export const HOLIDAY_TABLE_END = "20271231";
+// 祝日: 「国民の祝日に関する法律」の決まりから年ごとに計算する（jp-holidays.ts。振替休日・国民の休日を含む。2022〜2099 年）。
+// 内閣府の一覧と突き合わせた年（HOLIDAYS_CONFIRMED_THROUGH まで）より後の年の祝日を使ったら、代表日の結果に警告を 1 行付ける（止めはしない）。
 // 長期休み・休業期間（月日の範囲。群馬県の公立高校の標準的な暦の近似で、学校ごとの差は見ない）:
 //   夏 7/21〜8/31、お盆 8/13〜8/16（夏に含まれる）、冬 12/25〜1/7（年末年始 12/29〜1/3 を含む）、春 3/25〜4/5。
 export const VACATIONS: { name: string; from: string; to: string }[] = [
@@ -461,7 +453,13 @@ export interface DayCheck {
   reasons: string[]; // ok でない理由（日本語）
 }
 
-export function dayExclusion(date: string, holidays: Set<string> = HOLIDAYS): string | null {
+/** 祝日かどうかを引くもの。既定は法律の決まりから計算した祝日。Set<string> もそのまま渡せる（テストで祝日を差し替えるとき） */
+export interface HolidayLookup {
+  has(date: string): boolean;
+}
+const LAW_HOLIDAYS: HolidayLookup = { has: isJapaneseHoliday };
+
+export function dayExclusion(date: string, holidays: HolidayLookup = LAW_HOLIDAYS): string | null {
   const dow = weekday(date);
   if (!PICK_WEEKDAYS.has(dow)) return dow === 0 || dow === 6 ? "土日" : "月曜・金曜は選ばない";
   if (holidays.has(date)) return "祝日";
@@ -497,17 +495,40 @@ export interface Representative {
   rule: string;
   checks: string[];
   perFeedFirst: Record<string, string | null>;
+  /** 法律の決まりから計算した祝日を探索で使った年のうち、内閣府の一覧と突き合わせていない年（昇順）。祝日の一覧を渡したときは空 */
+  unconfirmedHolidayYears: number[];
+  /** unconfirmedHolidayYears があるときの警告 1 行（月次の実行の記録に出す。止めはしない）。無ければ null */
+  holidayWarning: string | null;
 }
 
-export function chooseRepresentativeDate(
-  feeds: FeedInfo[],
-  today: string,
-  cfg: { holidays?: Set<string>; until?: string } = {},
-): Representative {
-  const holidays = cfg.holidays ?? HOLIDAYS;
+export interface RepresentativeConfig {
+  /** 祝日の一覧を渡すと、計算した祝日の代わりに使う（テスト用） */
+  holidays?: Set<string>;
+  /** 探す最後の日（YYYYMMDD）。既定はフィードの有効期間の終わり */
+  until?: string;
+  /** 内閣府の一覧と突き合わせた最後の年。既定は HOLIDAYS_CONFIRMED_THROUGH（テストで差し替える） */
+  holidaysConfirmedThrough?: number;
+}
+
+export function chooseRepresentativeDate(feeds: FeedInfo[], today: string, cfg: RepresentativeConfig = {}): Representative {
+  const confirmedThrough = cfg.holidaysConfirmedThrough ?? HOLIDAYS_CONFIRMED_THROUGH;
+  // 計算した祝日を引くたびに年を数え、突き合わせていない年を使ったかを記録する
+  const unconfirmed = new Set<number>();
+  const holidays: HolidayLookup = cfg.holidays ?? {
+    has(date: string) {
+      const year = Number(date.slice(0, 4));
+      if (year > confirmedThrough) unconfirmed.add(year);
+      return isJapaneseHoliday(date);
+    },
+  };
   const usable = feeds.filter((f) => f._cal && f.validTo !== null && f.validTo >= today);
   const from = today;
-  const to = cfg.until ?? HOLIDAY_TABLE_END;
+  // 探す範囲: 今日から、フィードの有効期間の終わり（いちばん遅い validTo）まで。spec-reach 2.1 の「フィードの有効期間の中で
+  // 最初に見つかる」と同じ範囲で、有効期間の外の日は feedUsableOn がもともと選ばない。祝日を計算できる最後の年の 12/31 は超えない。
+  // （FIX-14 までは手書きの祝日表の終わり 2027-12-31 で打ち切っていた）
+  const lastValid = usable.map((f) => f.validTo as string).sort().pop() ?? today;
+  const holidayEnd = `${HOLIDAY_YEAR_MAX}1231`;
+  const to = cfg.until ?? (lastValid < holidayEnd ? lastValid : holidayEnd);
   const rule =
     "検索の始まりは今日。火・水・木のいずれかで、祝日・年末年始・お盆・夏冬春休みでなく、" +
     "全フィードの有効期間の中にあり、全フィードで平日の service が動き、平日ダイヤが calendar_dates の例外（平日の除外・土日祝用の追加）で変えられていない最初の日。";
@@ -535,7 +556,9 @@ export function chooseRepresentativeDate(
   if (found) {
     checks.push(
       `曜日: ${DOW_JA[weekday(found)]}（月・金を避けて火〜木）`,
-      "祝日・年末年始・お盆ではない（手書きの祝日表 2026〜2027 年）",
+      cfg.holidays
+        ? "祝日・年末年始・お盆ではない（渡された祝日の一覧）"
+        : `祝日・年末年始・お盆ではない（祝日は法律の決まりから計算。内閣府の一覧と突き合わせ済みは ${confirmedThrough} 年まで）`,
       "長期休み（夏 7/21〜8/31・冬 12/25〜1/7・春 3/25〜4/5）の外",
       "全フィードの有効期間の内側で、平日の service が動き、平日ダイヤを変える calendar_dates の例外が無い",
     );
@@ -549,6 +572,8 @@ export function chooseRepresentativeDate(
     rule,
     checks,
     perFeedFirst,
+    unconfirmedHolidayYears: [...unconfirmed].sort((a, b) => a - b),
+    holidayWarning: unconfirmedHolidayWarning([...unconfirmed], confirmedThrough),
   };
 }
 const DOW_JA = ["日", "月", "火", "水", "木", "金", "土"];
@@ -564,11 +589,15 @@ export interface Report {
 
 export function buildReport(
   inputs: { id: string; files: Map<string, Buffer> }[],
-  opts: ValidateOptions & { holidays?: Set<string>; until?: string },
+  opts: ValidateOptions & RepresentativeConfig,
   now: Date,
 ): Report {
   const feeds = inputs.map((i) => validateFeed(i.id, i.files, opts));
-  const rep = chooseRepresentativeDate(feeds, opts.today, { holidays: opts.holidays, until: opts.until });
+  const rep = chooseRepresentativeDate(feeds, opts.today, {
+    holidays: opts.holidays,
+    until: opts.until,
+    holidaysConfirmedThrough: opts.holidaysConfirmedThrough,
+  });
   for (const f of feeds) {
     const date = rep.date ?? rep.perFeedFirst[f.id] ?? null;
     if (date === null) {
@@ -642,6 +671,7 @@ function main(argv: string[]): void {
     );
   }
   console.log(`代表日: ${report.representativeDate.date ?? "見つからない"}`);
+  if (report.representativeDate.holidayWarning) console.log(report.representativeDate.holidayWarning);
   console.log(`report: ${join(dir, "validation-report.json")}`);
 }
 
