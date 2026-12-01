@@ -9,6 +9,7 @@
 ### Added
 - 時刻表（GTFS）から学校ごとの到達圏と停留所の朝の便数・最終便を事前に計算する経路を `scripts/transit/` に追加した。取得・検証・代表日の選定・計算を TypeScript で行い、道路データ（OpenStreetMap）は使わない（徒歩は直線距離の近似）。入手元は CC BY 4.0 の 4 事業者のバスで、一覧は `scripts/transit/transit-sources.json`。鉄道は当面データなし。
 - 到達圏・便数の月 1 回の自動実行（GitHub Actions `transit-reach.yml`）を追加した。リポの変数 `TRANSIT_MONTHLY_ENABLED` が `true` のときだけ動き、失敗したときは前の世代のままにする。県を足すときは `scripts/transit/prefectures.json` に 1 行足す形にした。
+- 公開の学校データ（`/api/v1` の静的 JSON）を AI のアシスタントから読めるようにする、読み取り専用の MCP サーバー（Cloudflare Worker）を `workers/school-data-mcp/` に追加した。公開の JSON を読んで絞り込むだけで、認証・データベースは使わない。問い合わせの内容・IP・User-Agent は保存もログ出力もしない。入力と応答の大きさに上限を設け、使いすぎは Cloudflare のレート制限で止める（利用者ごとの鍵は IP と日付から作る hash で、IP そのものは渡さない）。配備と公開はまだ行っていない。
 - 学校データ MCP に、到達圏を返すツール `get_reach`（県の slug と学校 ID を指定）を足した。地点を受け取る引数は無く、事前計算したファイルを読むだけ。出典が空のときは返さない。
 - 時刻表の出典（事業者名・データのページ・CC BY 4.0）を `THIRD_PARTY_NOTICES.md` に、到達圏・便数のデータの扱い（`/api/v1` に入れない理由・端末の中で判定する・月 1 回の更新・範囲の外は従来の推計・到達時間は目安）を `DATA.md` と運用ルールに書いた。
 
