@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ja"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>連続する数の圧縮 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../digital-lab.css">
+  <script defer src="../digital-lab.js"></script><script defer src="lab.js"></script>
+</head><body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>連続する数の圧縮</h1><p>続けて現れる値を「値×個数」にまとめ、展開して元の並びを確かめましょう。</p></header>
+<form class="no-print"><div class="fields"><label>操作<select id="mode"><option value="encode">数列を圧縮</option><option value="decode">符号を展開</option></select></label><label class="wide">数列（0〜255）<textarea id="values" rows="3" maxlength="22000">7 7 0 0 0 1</textarea></label><label class="wide">展開する符号（値×個数）<textarea id="runs" rows="3" maxlength="30000">7×2 0×3 1×1</textarea></label></div>
+<div class="actions"><button type="submit">実行</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+<p id="status" role="status"></p></form>
+<article class="sheet roster lab" aria-label="実験結果"><h2>連続する数の圧縮</h2><div id="result"></div></article>
+</main></body></html>

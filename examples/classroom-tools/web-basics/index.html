@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ja"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Web表示の道すじ | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../digital-lab.css">
+  <script defer src="../digital-lab.js"></script><script defer src="lab.js"></script>
+</head><body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>Web表示の道すじ</h1><p>架空の図書室ページを開くときの様子を、一段ずつたどります。条件を変えて、どこで結果が変わるか比べましょう。</p></header>
+<form class="no-print"><div class="fields"><label>条件<select id="scenario"><option value="200">ページがある</option><option value="302">移転先の案内</option><option value="404">ページが見つからない</option><option value="503">一時的に対応できない</option><option value="dns">名前を解決できない</option></select></label></div>
+<div class="actions"><button type="submit">実行</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+<p id="status" role="status"></p></form>
+<article class="sheet roster lab" aria-label="実験結果"><h2>Web表示の道すじ</h2><div id="result"></div></article>
+</main></body></html>

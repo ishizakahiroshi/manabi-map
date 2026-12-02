@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>間違いノート | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <link rel="stylesheet" href="notebook.css">
+  <script src="notebook.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <a class="no-print" href="../">教室の道具</a>
+    <h1>間違いノート</h1>
+    <p class="no-print">解き直したい問題を教科ごとに記録して、復習したら「確認済み」にします。記録はこのページを開いている間だけ使えます。残すときは閉じる前に印刷・PDF保存してください。</p>
+  </header>
+  <form id="editor" class="no-print" autocomplete="off">
+    <h2 id="edit-title">問題を記録する</h2>
+    <div class="fields">
+      <label>教科<input id="subject" required maxlength="40" placeholder="例：数学"></label>
+      <label class="wide">問題<textarea id="question" rows="2" required maxlength="2000" placeholder="例：三角形の内角の和は？"></textarea></label>
+      <label>自分の答え<textarea id="incorrect" rows="2" required maxlength="2000" placeholder="例：360度"></textarea></label>
+      <label>正しい答え<textarea id="correct" rows="2" required maxlength="2000" placeholder="例：180度"></textarea></label>
+      <label class="wide">間違えた理由・次に気をつけること（任意）<textarea id="reason" rows="2" maxlength="2000" placeholder="例：四角形の内角の和と混同した"></textarea></label>
+    </div>
+    <div class="actions">
+      <button type="submit" id="save">ノートに追加</button>
+      <button type="button" id="cancel" hidden>編集をやめる</button>
+    </div>
+  </form>
+  <p id="status" class="no-print" role="status"></p>
+  <section aria-labelledby="entries-heading">
+    <h2 id="entries-heading">復習する問題</h2>
+    <div class="controls no-print">
+      <label>表示する記録<select id="filter">
+        <option value="all">すべて</option><option value="new">未確認</option><option value="done">確認済み</option>
+      </select></label>
+      <button type="button" id="print" disabled>表示中の記録を印刷 / PDF</button>
+    </div>
+    <p id="count" aria-live="polite"></p>
+    <div id="entries"></div>
+  </section>
+  <template id="entry">
+    <article>
+      <h3></h3>
+      <dl>
+        <dt>問題</dt><dd data-value="question"></dd>
+        <dt>自分の答え</dt><dd data-value="incorrect"></dd>
+        <dt>正しい答え</dt><dd data-value="correct"></dd>
+        <dt>間違えた理由・次に気をつけること</dt><dd data-value="reason"></dd>
+      </dl>
+      <div class="actions no-print">
+        <button type="button" data-action="review"></button>
+        <button type="button" data-action="edit">編集</button>
+      </div>
+    </article>
+  </template>
+</main>
+</body>
+</html>

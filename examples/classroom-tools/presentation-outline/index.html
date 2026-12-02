@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ja"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>発表の構成表 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../planning.css">
+  <script defer src="../planning.js"></script><script defer src="presentation-outline.js"></script><script defer src="../form.js"></script>
+</head><body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>発表の構成表</h1><p>章ごとの持ち時間を入力すると、進行表と目標時間との差を確認できます。</p></header>
+<form class="no-print"><div class="fields">
+<label>発表の主題<input id="topic" type="text" value="校庭の観察" maxlength="100" required></label>
+<label>聞き手<input id="audience" type="text" value="クラスのみんな" maxlength="80" required></label>
+<label>目標時間（秒）<input id="target" type="number" value="120" min="1" max="86400" required></label>
+<label class="wide">章と持ち時間（1行に「章の名前 秒数」）<textarea id="chapters" rows="4" required maxlength="10000">はじめに 30
+観察でわかったこと 100</textarea></label>
+
+</div><div class="actions"><button type="submit">作成</button><button type="reset">初期値に戻す</button><button id="print" type="button">印刷 / PDF</button></div>
+<p id="status" role="status"></p></form><div id="preview" role="region" aria-label="印刷プレビュー"></div>
+</main></body></html>

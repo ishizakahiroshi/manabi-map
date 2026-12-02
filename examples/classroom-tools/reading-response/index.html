@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>読書感想メモ | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+  <script defer src="../form.js"></script>
+</head>
+<body data-tool="reading-response"><main>
+<header class="no-print">
+  <a href="../index.html">教室の道具</a>
+  <h1>読書感想メモ</h1>
+  <p>本の中で起きたことと、自分が考えたことを分けて書きます。印刷して空欄に書き足せます。</p>
+</header>
+<form class="no-print">
+  <div class="fields">
+    <label class="wide">本の題<input id="book" maxlength="200" required value="小さな広場の物語"></label>
+    <label>本の中で起きたこと<textarea id="facts" maxlength="2000" rows="3">主人公は広場に残された手紙を見つけた。</textarea></label>
+    <label>自分の感想<textarea id="feelings" maxlength="2000" rows="3">次に何をするのか気になった。</textarea></label>
+    <label>そう思った理由<textarea id="reason" maxlength="2000" rows="3"></textarea></label>
+    <label>自分の経験とのつながり<textarea id="experience" maxlength="2000" rows="3"></textarea></label>
+  </div>
+  <div class="actions"><button type="submit">作成</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+  <p id="status" role="status"></p>
+</form>
+<div id="preview" role="region" aria-label="印刷プレビュー"></div>
+</main></body></html>

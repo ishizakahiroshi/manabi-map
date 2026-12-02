@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ja"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>薄いレンズの像 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../physics-wave.css">
+  <script defer src="../physics-wave.js"></script><script defer src="model.js"></script><script defer src="../form.js"></script>
+</head><body><main>
+  <header class="no-print"><a href="../index.html">教室の道具</a><h1>薄いレンズの像</h1><p>焦点距離と物体の位置を変え、実像・虚像・倍率を調べます。負の焦点距離は凹レンズです。</p></header>
+  <form class="no-print">
+    <div class="fields"><label>焦点距離 f（m、0を除く）<input id="focal" type="number" required min="-10" max="10" step="any" value="1"></label>
+      <label>物体距離 u（m）<input id="object" type="number" required min="0.001" max="100" step="any" value="2"></label></div>
+    <p id="assumption">薄レンズの近軸近似を使用します。物体はレンズ前方にあり、像距離の正は反対側、負は物体と同じ側です。</p>
+    <div class="actions"><button type="submit">計算する</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+    <p id="status" role="status"></p>
+  </form>
+  <div id="preview" role="region" aria-label="計算結果"></div>
+</main></body></html>

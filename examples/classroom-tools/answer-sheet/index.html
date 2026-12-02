@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>空白解答用紙 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <link rel="stylesheet" href="answers.css">
+  <script defer src="answers.js"></script>
+  <script defer src="../form.js"></script>
+</head>
+<body><main>
+  <header class="no-print"><a href="../index.html">教室の道具</a><h1>空白解答用紙</h1><p>教科を問わず使える、問題番号と書き込み欄だけの用紙です。問題数と解答形式を選んで印刷できます。</p></header>
+  <form class="no-print">
+    <div class="fields">
+      <label>問題数（1〜100）<input id="count" type="number" value="30" min="1" max="100" step="1" required></label>
+      <label>解答形式<select id="kind"><option value="choice">記号選択</option><option value="short">短答</option><option value="long">記述</option></select></label>
+      <label>選択肢の数<select id="choices"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+    </div>
+    <div class="actions"><button type="submit">作成</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+    <p id="status" role="status"></p>
+  </form>
+  <div id="preview" aria-label="印刷プレビュー" role="region"></div>
+</main></body></html>

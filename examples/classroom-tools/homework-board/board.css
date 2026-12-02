@@ -1,0 +1,13 @@
+.fields input { min-width: 0; width: 100%; }
+#summary { font-weight: 600; }
+.group { border-top: 1px solid #a3b9b0; }
+.group h2 { margin: .9rem 0 .45rem; font-size: 1.2rem; }
+.group ul { list-style: none; padding: 0; margin: 0 0 .9rem; }
+.task { padding: .7rem; margin-bottom: .4rem; background: white; border: 1px solid #c4d4cd; border-radius: .4rem; }
+.task strong { display: block; overflow-wrap: anywhere; }
+.task time { font-size: .9rem; }
+.task .actions { margin-top: .4rem; }
+@media print {
+  .group h2 { break-after: avoid; }
+  .task { break-inside: avoid; border-radius: 0; }
+}

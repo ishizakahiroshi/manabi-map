@@ -1,0 +1,10 @@
+.lab { padding: 1rem; overflow-wrap: anywhere; }
+.lab h2,.lab h3 { margin: 0 0 .6rem; }
+.lab svg { display: block; margin: auto; width: 100%; max-width: 30rem; height: auto; }
+.lab table { width: 100%; border-collapse: collapse; }
+.lab td,.lab th { text-align: start; border-bottom: 1px solid #b0c6bf; padding: .35rem; }
+form label + label { margin-top: .6rem; }
+.numbers { display: grid; grid-template-columns: repeat(auto-fill,minmax(2.3rem,1fr)); gap: .25rem; }
+.numbers span { text-align: center; border: 1px solid #95a69c; border-radius: .25rem; }
+.multiple { color: #66716b; background: #edf1ee; text-decoration: line-through; }
+@media print { .lab { padding: 0; } .numbers span { break-inside: avoid; } }

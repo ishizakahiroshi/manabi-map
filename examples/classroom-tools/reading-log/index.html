@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>読書記録 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="../json-file.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>読書記録</h1><p>本と読んだページ数を記録して、期間ごとの合計を確認できます。読み終えたときは「読了」にチェックしてください。</p></header>
+<form id="editor" class="no-print">
+ <div class="fields">
+  <label class="wide">編集する記録<select id="pick"></select></label>
+  <label class="wide">本の題名（200文字まで）<input id="title" maxlength="200" required></label>
+  <label>読んだ日<input type="date" id="date" min="0001-01-01" max="9999-12-31" required></label>
+  <label>読んだページ数<input type="number" id="pages" min="0" max="100000" step="1" value="0" required></label>
+  <label class="wide">短い感想（任意・1000文字まで）<textarea id="comment" maxlength="1000" rows="2"></textarea></label>
+  <label class="tick"><input type="checkbox" id="completed"> 読了（この記録で読み終えた）</label>
+ </div>
+ <div class="actions"><button type="submit">記録を保存</button><button type="button" id="remove">選んだ記録を削除</button></div>
+</form>
+<form id="range" class="no-print"><h2>集計する期間</h2>
+ <div class="fields"><label>開始日（任意）<input id="from" type="date" min="0001-01-01" max="9999-12-31"></label>
+ <label>終了日（任意）<input id="to" type="date" min="0001-01-01" max="9999-12-31"></label></div>
+ <div class="actions"><button type="submit">集計</button><button type="reset">全期間に戻す</button></div>
+</form>
+<section class="no-print file-panel" aria-label="保存と印刷">
+  <p>このページを閉じると入力は消えます。続きは全記録をJSONに保存してください。</p>
+  <div class="actions"><button type="button" id="export">JSONに保存</button><button type="button" id="print">印刷 / PDF</button></div>
+  <label>保存したJSONを開く（今の内容を置き換えます）<input type="file" id="import" accept=".json,application/json"></label>
+  <p id="status" role="status"></p>
+</section>
+<section id="preview" class="sheet roster" aria-label="印刷プレビュー"></section>
+</main></body></html>

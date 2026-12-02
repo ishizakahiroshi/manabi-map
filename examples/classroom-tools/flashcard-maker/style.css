@@ -1,0 +1,11 @@
+.file-panel { margin: 1rem 0; }
+.file-panel label { margin-top: .7rem; }
+.file-panel input, .fields select, .fields input, .fields textarea { width: 100%; min-width: 0; }
+.fields .tick input { width: auto; }
+#preview { overflow-wrap: anywhere; }
+.practice { background: #fff; padding: 1rem; border: 1px solid #bdcfc7; border-radius: 12px; }
+.practice h2 { margin: 0; }
+#current { border-left: .3rem solid #307869; padding: .7rem; font-size: 1.25rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.card-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); border-top: 1px solid #b7c8bf; break-inside: avoid; }
+.card-pair p { padding: .6rem; margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.card-pair p + p { border-left: 1px dashed #b7c8bf; }

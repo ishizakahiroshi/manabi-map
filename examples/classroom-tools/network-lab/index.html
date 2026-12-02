@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ja"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>経路と待ち時間 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../digital-lab.css">
+  <script defer src="../digital-lab.js"></script><script defer src="lab.js"></script>
+</head><body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>経路と待ち時間</h1><p>架空の地点を結ぶ道の待ち時間を変え、合計が最も小さくなる経路を探します。道は双方向に進めます。</p></header>
+<form class="no-print"><div class="fields"><label class="wide">地点名（空白区切り・最大20地点）<input id="nodes" maxlength="180" value="A B C"></label><label class="wide">道（1行に「出発 到着 待ち時間ms」）<textarea id="links" rows="4" maxlength="4000">A B 5
+B C 5
+A C 20</textarea></label><label>出発地点<input id="start" value="A" maxlength="8"></label><label>目的地点<input id="target" value="C" maxlength="8"></label></div>
+<div class="actions"><button type="submit">実行</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+<p id="status" role="status"></p></form>
+<article class="sheet roster lab" aria-label="実験結果"><h2>経路と待ち時間</h2><div id="result"></div></article>
+</main></body></html>

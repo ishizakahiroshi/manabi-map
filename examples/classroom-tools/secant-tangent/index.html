@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>割線から接線へ | 教室の道具</title>
+<link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../math-wave.css">
+<script defer src="../math-wave.js"></script><script defer src="app.js"></script>
+</head><body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>割線から接線へ</h1><p>多項式の上の2点を結ぶ割線を描き、間隔 h を小さくしたときの傾きを接線と比べます。</p></header>
+<form class="no-print"><div class="fields"><label>三次の係数 a<input type="number" id="a" value="0" min="-1000" max="1000" step="0.1" required></label><label>二次の係数 b<input type="number" id="b" value="1" min="-1000" max="1000" step="0.1" required></label><label>一次の係数 c<input type="number" id="c" value="0" min="-1000" max="1000" step="0.1" required></label><label>定数 d<input type="number" id="d" value="0" min="-1000" max="1000" step="0.1" required></label><label>基準の x<input type="number" id="x" value="2" min="-1000" max="1000" step="0.1" required></label><label>2点の間隔 h<input type="number" id="h" value="0.01" min="-100" max="100" step="any" required></label><button type="button" id="halve">h を半分にする</button></div>
+<div class="actions"><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div><p id="status" role="status"></p></form>
+<section class="sheet lab" id="preview" aria-label="実験結果"><h2>割線から接線へ</h2><div id="output"></div></section>
+</main></body></html>

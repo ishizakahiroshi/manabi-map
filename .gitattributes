@@ -11,3 +11,9 @@
 *.css text eol=lf
 *.json text eol=lf
 *.webmanifest text eol=lf
+
+# Exact release bytes are verified against the deployed SHA-256 manifest.
+examples/classroom-tools/** -text
+workers/classroom-tools/wrangler.jsonc -text
+scripts/mm100-*.py -text
+scripts/test-classroom-tools-reset.py -text

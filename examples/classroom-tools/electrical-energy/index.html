@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ja"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>電力と電力量 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../physics-wave.css">
+  <script defer src="../physics-wave.js"></script><script defer src="model.js"></script><script defer src="../form.js"></script>
+</head><body><main>
+  <header class="no-print"><a href="../index.html">教室の道具</a><h1>電力と電力量</h1><p>一定の電力で使う時間を設定し、消費する電力量をWh・kWhで比べます。</p></header>
+  <form class="no-print">
+    <div class="fields"><label>消費電力（W）<input id="power" type="number" required min="0" max="3000" step="any" value="100"></label>
+      <label>使用時間（時間）<input id="hours" type="number" required min="0" max="1000" step="any" value="10"></label></div>
+    <p id="assumption">電力がずっと一定という模型です。契約料金や実際の請求金額は計算しません。</p>
+    <div class="actions"><button type="submit">計算する</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+    <p id="status" role="status"></p>
+  </form>
+  <div id="preview" role="region" aria-label="計算結果"></div>
+</main></body></html>

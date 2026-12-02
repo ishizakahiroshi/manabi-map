@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>自由研究ノート | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="../json-file.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>自由研究ノート</h1><p>問いから考察までを書き留めます。書いたところまで印刷して、空欄に手書きで続きを加えられます。</p></header>
+<form id="editor" class="no-print">
+ <div class="fields">
+ <label class="wide">題名<input id="title" value="葉の観察" required maxlength="120"></label>
+ <label>問い<textarea id="question" maxlength="3000" rows="3">葉の形にはどんな違いがあるだろう。</textarea></label>
+ <label>予想<textarea id="hypothesis" maxlength="3000" rows="3"></textarea></label>
+ <label>方法<textarea id="method" maxlength="3000" rows="3"></textarea></label>
+ <label>観察<textarea id="observation" maxlength="3000" rows="3"></textarea></label>
+ <label>結果<textarea id="result" maxlength="3000" rows="3"></textarea></label>
+ <label>考察<textarea id="discussion" maxlength="3000" rows="3"></textarea></label>
+ <label>出典・参考資料<textarea id="sources" maxlength="3000" rows="3"></textarea></label>
+ <label>次の問い<textarea id="nextQuestion" maxlength="3000" rows="3"></textarea></label>
+ </div>
+ <div class="actions"><button type="submit">見本を更新</button><button type="reset">初期値に戻す</button></div>
+</form>
+<section class="no-print file-panel" aria-label="保存と印刷">
+  <p>このページを閉じると入力は消えます。続きはJSONに保存してください。</p>
+  <div class="actions"><button type="button" id="export">JSONに保存</button><button type="button" id="print">印刷 / PDF</button></div>
+  <label>保存したJSONを開く（今の内容を置き換えます）<input type="file" id="import" accept=".json,application/json"></label>
+  <p id="status" role="status"></p>
+</section>
+<section id="preview" class="sheet roster" aria-label="印刷プレビュー"></section>
+</main></body></html>

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>賞状メーカー | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <link rel="stylesheet" href="certificate.css">
+  <script defer src="certificate.js"></script>
+  <script defer src="../form.js"></script>
+</head>
+<body data-tool="certificate-maker">
+<main>
+  <header class="no-print">
+    <a href="../index.html">教室の道具</a>
+    <h1>賞状メーカー</h1>
+    <p>宛名とことばを入れて、教室や家庭で贈る賞状をA4に印刷できます。</p>
+  </header>
+  <form class="no-print">
+    <div class="fields">
+      <label>賞状の題名<input id="title" required maxlength="40" value="読書達成賞"></label>
+      <label>宛名（敬称を含む）<input id="recipient" required maxlength="80" value="読書チームのみなさんへ"></label>
+      <label class="wide">本文（最大600文字）<textarea id="message" required maxlength="600" rows="4">毎日少しずつ読み進め、最後の一冊まで読み終えました。
+その努力をたたえます。</textarea></label>
+      <label>発行日<input type="date" id="issued" required min="0001-01-01" max="9999-12-31"></label>
+      <label>発行者（任意）<input id="issuer" maxlength="80" placeholder="例：読書クラブ"></label>
+      <label>用紙の向き<select id="orientation"><option value="landscape">A4 横</option><option value="portrait">A4 縦</option></select></label>
+    </div>
+    <div class="actions"><button type="submit">作成</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+    <p id="status" role="status"></p>
+  </form>
+  <div id="preview" role="region" aria-label="印刷プレビュー"></div>
+</main>
+</body>
+</html>

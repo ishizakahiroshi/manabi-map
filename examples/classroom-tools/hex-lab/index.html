@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ja"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>16進数と色 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../digital-lab.css">
+  <script defer src="../digital-lab.js"></script><script defer src="lab.js"></script>
+</head><body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>16進数と色</h1><p>16進数1バイトを読み取り、赤・緑・青の成分を変えて色コードを作りましょう。</p></header>
+<form class="no-print"><div class="fields"><label>16進数（00〜FF）<input id="hex" maxlength="2" value="FF" required></label><label>赤（0〜255）<input type="number" id="r" min="0" max="255" value="255" required></label><label>緑（0〜255）<input type="number" id="g" min="0" max="255" value="0" required></label><label>青（0〜255）<input type="number" id="b" min="0" max="255" value="128" required></label></div>
+<div class="actions"><button type="submit">実行</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+<p id="status" role="status"></p></form>
+<article class="sheet roster lab" aria-label="実験結果"><h2>16進数と色</h2><div id="result"></div></article>
+</main></body></html>

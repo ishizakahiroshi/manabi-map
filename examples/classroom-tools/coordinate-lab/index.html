@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>2点の座標 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="plane.css">
+  <script defer src="plane.js"></script><script defer src="app.js"></script>
+</head>
+<body><main>
+  <header class="no-print"><a href="../index.html">教室の道具</a><h1>2点の座標</h1><p>2点を動かすと、AからBへの移動量・距離・中点が変わります。 図の点をドラッグするか、各座標を入力してください。</p></header>
+  <form class="no-print">
+    <div class="coords">
+      <fieldset><legend>点A</legend><label>x<input type="number" id="ax" min="-10" max="10" step="0.1" value="0" required></label><label>y<input type="number" id="ay" min="-10" max="10" step="0.1" value="0" required></label></fieldset>
+      <fieldset><legend>点B</legend><label>x<input type="number" id="bx" min="-10" max="10" step="0.1" value="3" required></label><label>y<input type="number" id="by" min="-10" max="10" step="0.1" value="4" required></label></fieldset>
+    </div>
+    <div class="actions"><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+    <p id="status" role="status"></p>
+  </form>
+  <section class="sheet roster" id="preview">
+    <h2>2点の座標</h2>
+    <svg id="plot" viewBox="0 0 260 260" role="img" aria-label="2点の座標の座標平面。座標は上の入力欄から変更できます。"></svg>
+    <p>1目盛りは1。計算結果は小数第2位まで表示します。</p>
+    <dl id="results"></dl>
+  </section>
+</main></body></html>

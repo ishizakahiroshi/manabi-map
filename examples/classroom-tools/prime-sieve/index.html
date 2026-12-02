@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>素数のふるい | 教室の道具</title><link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../math-labs.css">
+<script defer src="../math-labs.js"></script><script defer src="prime-sieve.js"></script></head>
+<body><main><header class="no-print"><a href="../index.html">教室の道具</a><h1>素数のふるい</h1><p>2から順に、素数の倍数を消していきます。どの段階でどの数が残るかを確かめましょう。</p></header>
+<form class="no-print"><label>調べる上限（2〜1000）<input id="bound" type="number" min="2" max="1000" value="20" required></label><div class="actions"><button type="button" id="next">次の素数でふるう</button><button type="button" id="last">最後までふるう</button></div><div class="actions"><button type="reset">初期値に戻す</button><button id="print" type="button">印刷 / PDF</button></div>
+<p id="status" role="status"></p></form><section id="view" class="sheet lab" aria-label="実験結果"></section></main></body></html>

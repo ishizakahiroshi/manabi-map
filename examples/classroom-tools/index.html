@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>教室の道具</title>
+  <link rel="stylesheet" href="tools.css">
+  <link rel="stylesheet" href="directory.css">
+  <script defer src="directory.js"></script>
+</head>
+<body><main>
+  <h1>教室の道具</h1>
+  <div id="directory-filter" hidden>
+    <label for="query">道具を探す</label><input type="search" id="query" placeholder="例：時間割、図形、印刷">
+    <p id="matches" role="status"></p>
+  </div>
+  <nav aria-label="道具一覧">
+    <section><h2>教室の割り当て・抽選</h2>
+      <ul>
+        <li><a href="group-maker/index.html">班分け</a><p>参加者を人数差の小さい班に分ける。</p></li>
+        <li><a href="duty-rotation/index.html">当番ローテーション</a><p>名簿を順番に回して、各回の担当者を決める。</p></li>
+        <li><a href="random-order/index.html">順番くじ</a><p>候補を重複なく1件ずつ引く。</p></li>
+      </ul>
+    </section>
+    <section><h2>予定・記録</h2>
+      <ul>
+        <li><a href="timetable/index.html">週間時間割</a><p>曜日ごとの授業や活動を記入する。</p></li>
+        <li><a href="checklist-print/index.html">チェックリスト</a><p>項目を並べて進み具合を確認する。</p></li>
+        <li><a href="timeline-maker/index.html">年表メーカー</a><p>日付と出来事を入力して時系列に並べる。</p></li>
+        <li><a href="mistake-notebook/index.html">間違いノート</a><p>誤答と正答を見比べ、復習した問題に印をつける。</p></li>
+        <li><a href="home-learning-log/index.html">家庭学習ログ</a><p>学習した時間を期間と教科ごとに集計する。</p></li>
+        <li><a href="homework-board/index.html">宿題ボード</a><p>宿題を提出期限と完了状況で整理する。</p></li>
+      </ul>
+    </section>
+    <section><h2>集計・グラフ</h2>
+      <ul>
+        <li><a href="tally-counter/index.html">匿名集計カウンター</a><p>項目ごとの件数と割合をその場で集計する。</p></li>
+        <li><a href="chart-maker/index.html">グラフ作成</a><p>項目と数値から表とグラフを作る。</p></li>
+      </ul>
+    </section>
+    <section><h2>用紙・印刷</h2>
+      <ul>
+        <li><a href="learning-paper/index.html">空白学習用紙</a><p>方眼・罫線・作文用マスをA4に印刷する。</p></li>
+        <li><a href="label-sheet/index.html">番号札・ラベル</a><p>連番の札を用紙に並べる。</p></li>
+        <li><a href="certificate-maker/index.html">賞状メーカー</a><p>宛名と本文を入れて賞状を作る。</p></li>
+      </ul>
+    </section>
+    <section><h2>授業の進行</h2>
+      <ul>
+        <li><a href="seat-plan/index.html">座席表</a><p>欠席・通路を指定し、2席を選んで入れ替える。</p></li>
+        <li><a href="lesson-timer/index.html">授業タイマー</a><p>活動の順序と時間を決め、順番に計る。</p></li>
+        <li><a href="classroom-board/index.html">教室掲示板</a><p>題・指示・手順を教室のモニターに大きく表示する。</p></li>
+        <li><a href="rubric-maker/index.html">ルーブリック作成</a><p>評価の観点と段階ごとの目安を表にする。</p></li>
+        <li><a href="answer-sheet/index.html">空白解答用紙</a><p>選択・短答・記述式の解答欄を印刷する。</p></li>
+      </ul>
+    </section>
+    <section><h2>学習・読書</h2>
+      <ul>
+        <li><a href="study-plan/index.html">学習計画表</a><p>休みと1日の上限を考慮して科目別の時間を割り当てる。</p></li>
+        <li><a href="flashcard-maker/index.html">暗記カードメーカー</a><p>自分で作った表裏のカードをめくって練習する。</p></li>
+        <li><a href="reading-log/index.html">読書記録</a><p>読んだページと読了冊数を期間ごとにまとめる。</p></li>
+        <li><a href="reading-response/index.html">読書感想メモ</a><p>作品の出来事・感想・理由・自分の経験を整理する。</p></li>
+      </ul>
+    </section>
+    <section><h2>発表・自由研究</h2>
+      <ul>
+        <li><a href="presentation-outline/index.html">発表の構成表</a><p>章ごとの時間を配分し、目標時間との差を確認する。</p></li>
+        <li><a href="speech-rehearsal/index.html">発表練習タイマー</a><p>原稿を読みながら実際に計り、回ごとに記録する。</p></li>
+        <li><a href="research-notebook/index.html">自由研究ノート</a><p>問い・予想・観察から考察までを記録する。</p></li>
+        <li><a href="source-notes/index.html">出典メモ</a><p>資料ごとに書誌情報・引用文・自分のメモを並べる。</p></li>
+        <li><a href="research-data-table/index.html">測定データ表</a><p>測定値と欠測を分け、同じ条件の平均を計算する。</p></li>
+      </ul>
+    </section>
+    <section><h2>図形・座標</h2>
+      <ul>
+        <li><a href="triangle-lab/index.html">三角形の実験</a><p>3頂点を動かして辺の長さ・面積・角度を調べる。</p></li>
+        <li><a href="coordinate-lab/index.html">2点の座標</a><p>点を動かし、移動量・距離・中点を確かめる。</p></li>
+        <li><a href="compass-construction/index.html">定規とコンパスの作図</a><p>2つの円と交点を順に描く。</p></li>
+        <li><a href="symmetry-lab/index.html">対称移動の実験</a><p>対称の軸や中心を変え、点の移る先を調べる。</p></li>
+        <li><a href="sector-lab/index.html">扇形の実験室</a><p>半径と中心角を変えて、弧長と面積を比べる。</p></li>
+      </ul>
+    </section>
+    <section><h2>数・確率・統計</h2>
+      <ul>
+        <li><a href="prime-sieve/index.html">素数のふるい</a><p>倍数を段階的に消して素数を見つける。</p></li>
+        <li><a href="probability-trials/index.html">確率の実験室</a><p>コインやサイコロの試行を重ね、理論値と比べる。</p></li>
+        <li><a href="distribution-lab/index.html">平均と中央値の実験室</a><p>値を変えて平均・中央値・範囲がどう動くか確かめる。</p></li>
+      </ul>
+    </section>
+    <section><h2>進学・暮らし</h2>
+      <ul>
+        <li><a href="education-cost/index.html">進学費用の比較</a><p>進路ごとの年数・初回費用・毎年の費用を入力して、初年度と卒業までの合計を比べます。</p></li>
+        <li><a href="living-cost/index.html">ひとり暮らし収支表</a><p>毎月の収入・生活費・最初にかかる費用を入力して、月収支と初年度収支を見ます。</p></li>
+        <li><a href="school-visit-checklist/index.html">学校見学の質問票</a><p>見学前は質問票を印刷し、見学後は回答と再確認事項をまとめられます。</p></li>
+        <li><a href="application-calendar/index.html">出願日程カレンダー</a><p>手元で確認した日程を入力して、基準日の予定と締切を確認します。</p></li>
+        <li><a href="career-interest-map/index.html">進路の興味整理シート</a><p>興味・得意なこと・大切にしたいことを、自分で調べる活動や質問につなげます。</p></li>
+        <li><a href="budget-planner/index.html">予算と実績の比較表</a><p>費目ごとに予定額と実際の支出を並べ、未入力を残したまま予算の差を見られます。</p></li>
+        <li><a href="price-comparison/index.html">単価くらべ</a><p>値段と内容量から、同じ単位あたりの価格を比べます。数量には分数も使えます。</p></li>
+        <li><a href="recipe-scale/index.html">人数に合わせる材料表</a><p>元の人数と作りたい人数を入れると、各材料を元の単位のまま換算します。</p></li>
+      </ul>
+    </section>
+    <section><h2>読む・書く・整理する</h2>
+      <ul>
+        <li><a href="reading-ruler/index.html">行をたどる読書定規</a><p>文章の改行ごとに着目する行を選び、文字の大きさ・行間・行幅を調整して読みます。</p></li>
+        <li><a href="composition-outline/index.html">作文の組み立てカード</a><p>段落の役割と要点をカードにして、上下ボタンで作文の順番を組み替えます。</p></li>
+        <li><a href="question-box/index.html">問いの保管箱</a><p>疑問と後から分かったことを対にして、まだ調べたい問いだけを取り出せます。</p></li>
+        <li><a href="portfolio-notebook/index.html">作品ポートフォリオ</a><p>自分で選んだ成果だけを日付・説明・振り返りつきの作品集にまとめます。</p></li>
+        <li><a href="opinion-map/index.html">意見のつながり図</a><p>主張・理由・根拠・反論をカードにし、どのカードを支持するか、反対するかを矢印で示します。</p></li>
+        <li><a href="learning-path/index.html">学習の前提マップ</a><p>自分で単元の前提関係を組み、完了印から次に確認できる単元を見つけます。</p></li>
+        <li><a href="visual-schedule/index.html">絵で見る予定表</a><p>活動ごとに絵・ことば・任意の時刻を合わせ、順番を変えて印刷できます。</p></li>
+      </ul>
+    </section>
+    <section><h2>お金・地図・尺度</h2>
+      <ul>
+        <li><a href="interest-lab/index.html">単利と複利の実験室</a><p>架空の元金と固定年利から、単利と年1回複利の違いを年ごとに比べます。</p></li>
+        <li><a href="map-projection/index.html">地図投影の比較</a><p>同じ経緯線と地点を2つの世界図に描き、高緯度での見え方を比べます。</p></li>
+        <li><a href="scale-of-world/index.html">長さの対数ものさし</a><p>同じ単位で入力した複数の長さを、10倍ごとに等間隔の目盛りで比べます。</p></li>
+      </ul>
+    </section>
+    <section><h2>数・関数と図形</h2>
+      <ul>
+        <li><a href="cube-net/index.html">立方体の展開図</a><p>6×6の方眼で6マスを選び、折るとどの面になるかを確かめます。</p></li>
+        <li><a href="function-graph/index.html">一次・二次関数のグラフ</a><p>係数と表示範囲を変え、式・グラフ・値の表を比べます。</p></li>
+        <li><a href="equation-balance/index.html">方程式のてんびん</a><p>両辺に同じ数や同じ x の項を加え、左右のつり合いを保って式を整理します。</p></li>
+        <li><a href="signed-number-line/index.html">正負の数直線</a><p>最初の数から、たす・ひく操作でどちらにどれだけ動くかを調べます。</p></li>
+        <li><a href="fraction-strips/index.html">分数の帯くらべ</a><p>同じ長さの2本の帯を別々に等分し、分母の違う分数の大きさを比べます。</p></li>
+        <li><a href="proportion-graph/index.html">比例と反比例</a><p>比例と反比例を切り替え、同じ x で表とグラフの y がどう変わるかを調べます。</p></li>
+        <li><a href="histogram-lab/index.html">度数分布と階級幅</a><p>値のまとまりを階級幅を変えて比べます。境界にある値がどの階級に入るかも確かめられます。</p></li>
+        <li><a href="counting-tree/index.html">順列・組合せの樹形図</a><p>異なるものから重複なく選び、順番を区別する場合と区別しない場合の個数を比べます。</p></li>
+        <li><a href="pythagoras-squares/index.html">三平方の定理</a><p>直角をはさむ2辺の長さを変え、それぞれの辺を一辺とする正方形の面積を比べます。</p></li>
+        <li><a href="vector-operations/index.html">ベクトルの計算</a><p>2本の矢印の成分を変えて、和・差・実数倍・内積の関係を調べます。</p></li>
+        <li><a href="unit-circle-trig/index.html">単位円と三角比</a><p>角度を変え、単位円の点と直角三角形の辺から sin・cos・tan を読み取ります。</p></li>
+        <li><a href="secant-tangent/index.html">割線から接線へ</a><p>多項式の上の2点を結ぶ割線を描き、間隔 h を小さくしたときの傾きを接線と比べます。</p></li>
+      </ul>
+    </section>
+    <section><h2>力と運動</h2>
+      <ul>
+        <li><a href="lever-balance/index.html">てこのつり合い</a><p>左右の腕の長さと力を変え、どちらへ回るか、右側に何Nかければつり合うかを調べます。</p></li>
+        <li><a href="pendulum-period/index.html">振り子の周期</a><p>糸の長さと経過時間を変えて、角度が元に戻るまでの時間を調べます。</p></li>
+        <li><a href="straight-line-motion/index.html">直線上の運動</a><p>模型の台車の初期位置・速度・一定加速度を変え、指定時刻の位置と移動の向きを表で確かめます。</p></li>
+        <li><a href="free-fall/index.html">自由落下の時間</a><p>静かに放した模型の球が地面に着くまでの高さと速さを、時刻ごとに見ます。</p></li>
+        <li><a href="spring-force/index.html">ばねの復元力</a><p>自然長からの伸び縮みとばね定数を変え、力の向きと蓄えられるエネルギーを調べます。</p></li>
+        <li><a href="friction-force/index.html">摩擦と力のつり合い</a><p>台の上の物体に力を加え、静止時と滑っているときの摩擦力の違いを調べます。</p></li>
+        <li><a href="contact-pressure/index.html">面を押す圧力</a><p>面に垂直な力を変えたり面積を広げたりして、力が分散するようすを比べます。</p></li>
+        <li><a href="buoyancy-lab/index.html">浮力と浮き沈み</a><p>物体と液体の密度を変え、完全に水没させたときの力と、浮いて静止するときの浸水割合を比べます。</p></li>
+        <li><a href="water-pressure/index.html">深さと水圧</a><p>深さと液体の密度を変え、液面から下がるほどどれだけ圧力が増えるかを読み取ります。</p></li>
+        <li><a href="pulley-work/index.html">滑車と仕事</a><p>荷重を支えるロープの本数を変え、小さな力と引き換えに引く距離がどう変わるか比べます。</p></li>
+        <li><a href="gear-ratio/index.html">歯車の回転比</a><p>かみ合う歯車の歯数と入力側の回転数を変え、もう一方の速さと向きを調べます。</p></li>
+        <li><a href="mechanical-energy/index.html">力学的エネルギー</a><p>摩擦のない模型で、高さが変わるにつれて位置エネルギーが運動エネルギーに移るようすを比較します。</p></li>
+      </ul>
+    </section>
+    <section><h2>電気・光・波・熱</h2>
+      <ul>
+        <li><a href="resistor-circuit/index.html">直列・並列回路</a><p>抵抗の値とつなぎ方を変え、回路全体と抵抗ごとの電圧・電流を比べます。</p></li>
+        <li><a href="magnet-poles/index.html">磁石の極と向き</a><p>向かい合う極を選び、2つの磁石がどちらへ動こうとするかを比べます。</p></li>
+        <li><a href="light-refraction/index.html">光の反射・屈折</a><p>法線から測った入射角と2つの媒質の屈折率を変え、反射・屈折・全反射の境界を調べます。</p></li>
+        <li><a href="thin-lens/index.html">薄いレンズの像</a><p>焦点距離と物体の位置を変え、実像・虚像・倍率を調べます。負の焦点距離は凹レンズです。</p></li>
+        <li><a href="sound-waveform/index.html">音の波形</a><p>振動数と振幅を設定して正弦波を描き、1回の振動にかかる時間を調べます。</p></li>
+        <li><a href="traveling-wave/index.html">進行波の断面</a><p>波長と周期を決めて、ある時刻の空間全体の形と指定位置での変位を調べます。</p></li>
+        <li><a href="heat-change/index.html">熱と温度変化</a><p>質量と比熱、加えた熱量を設定し、温度変化を読み取ります。負の熱量なら物体から熱が出ていきます。</p></li>
+        <li><a href="electrical-energy/index.html">電力と電力量</a><p>一定の電力で使う時間を設定し、消費する電力量をWh・kWhで比べます。</p></li>
+      </ul>
+    </section>
+    <section><h2>データの表現と通信</h2>
+      <ul>
+        <li><a href="binary-lab/index.html">2進数のスイッチ</a><p>スイッチを押して、点灯した桁の重みを足してみましょう。10進数からスイッチの組み合わせも探せます。</p></li>
+        <li><a href="hex-lab/index.html">16進数と色</a><p>16進数1バイトを読み取り、赤・緑・青の成分を変えて色コードを作りましょう。</p></li>
+        <li><a href="pixel-art-lab/index.html">ドット絵と情報量</a><p>マスの大きさと使う色の数を選び、色を選んでマスを塗りましょう。矢印キーでマスを移動できます。</p></li>
+        <li><a href="compression-lab/index.html">連続する数の圧縮</a><p>続けて現れる値を「値×個数」にまとめ、展開して元の並びを確かめましょう。</p></li>
+        <li><a href="network-lab/index.html">経路と待ち時間</a><p>架空の地点を結ぶ道の待ち時間を変え、合計が最も小さくなる経路を探します。道は双方向に進めます。</p></li>
+        <li><a href="web-basics/index.html">Web表示の道すじ</a><p>架空の図書室ページを開くときの様子を、一段ずつたどります。条件を変えて、どこで結果が変わるか比べましょう。</p></li>
+        <li><a href="spreadsheet-lab/index.html">セルの計算室</a><p>6×6の表に数値を入れ、2つのセルの四則演算や長方形の範囲の合計・平均を求めましょう。</p></li>
+        <li><a href="database-lab/index.html">表をつなぐ実験</a><p>番号が同じ行をつなぎます。右の表に対応する行がないときの違いを比べましょう。</p></li>
+      </ul>
+    </section>
+    <section><h2>情報とアルゴリズム</h2>
+      <ul>
+        <li><a href="sorting-lab/index.html">並べ替えの手順</a><p>隣り合う値や最小の値に注目し、比較と交換の様子を一手ずつ確認します。</p></li>
+        <li><a href="search-algorithm/index.html">数を探す手順</a><p>線形探索と二分探索で、どの場所を順番に調べるかを比較します。同じ値が複数あるときは先頭の位置を答えます。</p></li>
+        <li><a href="logic-gates/index.html">論理ゲートの実験</a><p>入力とゲートを切り替えて、出力が1になる組み合わせを探しましょう。</p></li>
+        <li><a href="flowchart-lab/index.html">分岐とくり返し</a><p>命令カードの値と行き先を変えて、数がどのように変化するかを調べます。1番のカードから始め、最大200手で止まります。</p></li>
+        <li><a href="debug-learning/index.html">手順の修正と再検査</a><p>失敗する入力を確かめ、手順の一か所を直して同じ実験を繰り返しましょう。</p></li>
+        <li><a href="accessibility-lab/index.html">伝わり方の実験</a><p>同じ状態を色・文字・記号で表し、ボタン名や操作方法が見つけやすさにどう関わるか試しましょう。</p></li>
+      </ul>
+    </section>
+  </nav>
+</main></body>
+</html>

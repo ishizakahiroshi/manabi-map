@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>扇形の実験室 | 教室の道具</title><link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../math-labs.css">
+<script defer src="../math-labs.js"></script><script defer src="sector-lab.js"></script></head>
+<body><main><header class="no-print"><a href="../index.html">教室の道具</a><h1>扇形の実験室</h1><p>半径と中心角を動かして、円のどの部分が弧の長さと面積に当たるかを調べます。</p></header>
+<form class="no-print"><label>半径（cm）<input id="radius" type="number" min="0.1" max="100" step="0.1" value="2" required></label><label>中心角（度）<input id="angle" type="range" min="0" max="360" value="180"></label><div class="actions"><button type="reset">初期値に戻す</button><button id="print" type="button">印刷 / PDF</button></div>
+<p id="status" role="status"></p></form><section id="view" class="sheet lab" aria-label="実験結果"></section></main></body></html>

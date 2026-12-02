@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>家庭学習ログ | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <link rel="stylesheet" href="log.css">
+  <script defer src="log.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <a class="no-print" href="../">教室の道具</a>
+    <h1>家庭学習ログ</h1>
+    <p class="no-print">日付・教科・学習時間を記録すると、期間ごとの合計を教科別に見られます。記録はこのページを開いている間だけ保持されます。残したいときは印刷するか、PDFで保存してください。</p>
+  </header>
+  <form id="entry-form" class="no-print">
+    <h2>学習を記録する</h2>
+    <div class="fields">
+      <label>学習日<input id="day" type="date" min="0001-01-01" max="9999-12-31" required></label>
+      <label>教科<input id="subject" maxlength="80" placeholder="例：算数" required></label>
+      <label>学習時間（分）<input id="minutes" type="number" min="0" max="1440" step="1" placeholder="例：20" required></label>
+      <label class="wide">メモ（任意）<textarea id="memo" maxlength="1000" rows="2" placeholder="例：分数のたし算を練習した"></textarea></label>
+    </div>
+    <div class="actions"><button type="submit">記録を追加</button></div>
+  </form>
+  <form id="range-form" class="no-print">
+    <h2>集計する期間</h2>
+    <div class="fields">
+      <label>開始日（任意）<input id="start" type="date" min="0001-01-01" max="9999-12-31"></label>
+      <label>終了日（任意）<input id="end" type="date" min="0001-01-01" max="9999-12-31"></label>
+    </div>
+    <div class="actions"><button type="submit">期間を適用</button><button id="all" type="button">全期間を表示</button></div>
+  </form>
+  <p id="notice" class="no-print" role="status"></p>
+  <section class="sheet roster" aria-labelledby="summary-title">
+    <h2 id="summary-title">学習時間の集計</h2>
+    <p id="summary"></p>
+    <ul id="subjects" aria-label="教科別の学習時間"></ul>
+    <h3>期間内の記録</h3>
+    <ol id="entries"></ol>
+    <p id="empty"></p>
+    <button id="print" type="button" class="no-print">表示中の記録を印刷 / PDF</button>
+  </section>
+</main>
+</body>
+</html>
