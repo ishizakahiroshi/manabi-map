@@ -20,5 +20,18 @@
         "lines": ["複数の通信制高校", "カンタン資料請求"]
       }
     }
-  ]
+  ],
+  "parentGuide": {
+    "id": "a8-tsushin-koko-guide",
+    "enabled": true,
+    "category": "school",
+    "categoryText": "通信制高校の資料請求",
+    "title": "通信制高校をまとめて比べる",
+    "description": "複数の通信制高校・サポート校の資料を、まとめて取り寄せられます（提供: 株式会社イーパス）。",
+    "a8": {
+      "href": "https://px.a8.net/svt/ejp?a8mat=4BGR93+EX10FM+22BU+ZT0BM",
+      "pixelSrc": "https://www17.a8.net/0.gif?a8mat=4BGR93+EX10FM+22BU+ZT0BM",
+      "lines": ["高校卒業資格が取得できる通信制高校&サポート校！", "まずは一括資料請求！"]
+    }
+  }
 }
