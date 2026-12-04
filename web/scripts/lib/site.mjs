@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 // 画面（TypeScript）は JSON を直接 import し、ビルドのスクリプト（mjs）はここから読む。
 // index.html へは vite.config.ts が、robots.txt へは gen-seo-pages.mjs が差し込む。
 // この値を変えると canonical・sitemap・OGP・JSON-LD・llms.txt・公開 API の説明がまとめて切り替わる
-// （docs/local/school/plan_school-subdomain-move.md C1）。
+// （docs/local/archive/school/plan_school-subdomain-move.md C1）。
 const site = JSON.parse(readFileSync(new URL('../../data/site.json', import.meta.url), 'utf8'))
 
 /**

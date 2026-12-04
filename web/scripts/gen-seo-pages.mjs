@@ -1042,7 +1042,7 @@ await writeFile(join(distDir, 'sitemap.xml'), sitemap)
 
 // robots.txt の Sitemap 行とデータセットの案内の住所は、web/data/site.json から差し込む。
 // web/public/robots.txt には __SITE_ORIGIN__ と書いておき、Vite が dist へ写したものをここで書き換える
-// （docs/local/school/plan_school-subdomain-move.md C1）。Sitemap 行が差し込みの形でなくなっていたら
+// （docs/local/archive/school/plan_school-subdomain-move.md C1）。Sitemap 行が差し込みの形でなくなっていたら
 // 住所の切替で robots.txt だけが古い sitemap を指し続けるので、ビルドを落とす。
 const ROBOTS_ORIGIN_PLACEHOLDER = '__SITE_ORIGIN__'
 const robotsPath = join(distDir, 'robots.txt')

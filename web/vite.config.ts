@@ -7,7 +7,7 @@ import { renderBrandHtml, brandManifest } from './scripts/lib/brands.mjs'
 
 // 学校サイトの住所（origin）の正本は web/data/site.json（読み方は scripts/lib/site.mjs と同じ）。
 // index.html の canonical・OGP・JSON-LD は住所の部分を __SITE_ORIGIN__ と書いておき、ここで差し込む
-// （docs/local/school/plan_school-subdomain-move.md C1）。dev サーバーとビルドの両方で効く。
+// （docs/local/archive/school/plan_school-subdomain-move.md C1）。dev サーバーとビルドの両方で効く。
 const SITE_ORIGIN_PLACEHOLDER = '__SITE_ORIGIN__'
 const site = JSON.parse(readFileSync(new URL('./data/site.json', import.meta.url), 'utf8')) as { origin: string }
 
