@@ -1,0 +1,9 @@
+{
+  // 時刻表データ（/transit/*）を、静的ファイルとしてだけ配る Worker。スクリプトは持たない。
+  // Cloudflare の Git 連携がこのブランチの更新を見て、build → wrangler deploy を自動で行う。
+  "name": "manabi-map-transit",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": { "directory": "./out", "not_found_handling": "none" }
+}
