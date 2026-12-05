@@ -42,7 +42,7 @@ const values = {
   // 呼び名は高校版のフッター（web/data/site-footer-links.json）と同じにする
   // 公開データ（API）の案内（/data/）へもつなぐ（2026-11-13 本人決定）
   // 運営者とソースもフッターから見えるようにする（2026-11-14 本人決定）。利用規約はサービスごとにあるので、ポリシーのページから各サービスの規約へつなぐ
-  footerLinks: '<a href="/data/">公開データ・API</a> <a href="/legal/privacy/">プライバシーポリシー・利用規約</a> <a href="https://ishizakahiroshi.com/">運営者</a> <a href="https://github.com/ishizakahiroshi/manabi-map">ソースコード（GitHub）</a>',
+  footerLinks: '<a href="/data/">公開データ・API</a> <a href="/legal/privacy/">プライバシーポリシー・利用規約</a> <a href="https://high-school.manabi-map.app/legal/sponsorship/">スポンサー募集</a> <a href="https://ishizakahiroshi.com/">運営者</a> <a href="https://github.com/ishizakahiroshi/manabi-map">ソースコード（GitHub）</a>',
   learningCards: cards, recoveryLink: '', recoveryNotice: '',
 }
 // 2026-11-14 本人決定: 安心材料の 1 行・更新情報を足し、準備中のかるたを最初の案内から外す。
