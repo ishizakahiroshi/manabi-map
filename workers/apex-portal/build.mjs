@@ -14,7 +14,8 @@ const subjectCss = Object.entries(themes.subjects).map(([id, t]) =>
 const schoolThemes = JSON.parse(await readFile(resolve(root, 'web/apex-portal/school-themes.json'), 'utf8')).kinds
 const kindCss = Object.entries(schoolThemes).map(([id, t]) => {
   if (![t.button, t.hover].every((v) => /^#[\da-f]{6}$/i.test(v ?? ''))) throw new Error(`Invalid school theme: ${id}`)
-  return `.kinds a[data-kind="${id}"]{--k-button:${t.button};--k-hover:${t.hover}}`
+  // 都道府県の節（.pref-kinds）の学校の種類にも同じ色を当てる（2026-12-10）
+  return `.kinds a[data-kind="${id}"]{--k-button:${t.button};--k-hover:${t.hover}}\n.pref-kinds a[data-kind="${id}"]{--k-button:${t.button};--k-hover:${t.hover}}`
 }).join('\n')
 const css = `${await readFile(resolve(root, 'web/apex-portal/portal.css'), 'utf8')}\n${subjectCss}\n${kindCss}\n`
 // たねもじは 2026-11-04 に kanji.manabi-map.app で公開した（本人の「自走してデプロイまでやっていい」）
@@ -22,7 +23,27 @@ const css = `${await readFile(resolve(root, 'web/apex-portal/portal.css'), 'utf8
 // たねちず（社会）・たねさんすう（算数）・たねデジ（情報）は 2026-11-14 に shakai. / math. / joho.manabi-map.app で公開した（本人承認 2026-11-14 01:41 検討シート P7）。印は各アプリのアイコンと同じ絵
 // たねにほん（社会・都道府県）は 2026-11-14 に nihon.manabi-map.app で公開した（本人承認 2026-11-14）。社会なので色はたねちずと同じ黄。印はアプリのアイコンと同じ絵（地図ピンと日本列島）
 const badge = (id) => `<span class="badge" aria-hidden="true"><svg><use href="#pin-${id}"/></svg></span>`
-const cards = `<article data-subject="kokugo">${badge('kanji')}<h2>たねもじ</h2><p>漢字を学ぶ教材。</p><a class="primary" href="https://kanji.manabi-map.app/">たねもじを開く →</a></article><article data-subject="english">${badge('english')}<h2>たねワード</h2><p>英単語を学ぶ教材。</p><a class="primary" href="https://english.manabi-map.app/">たねワードを開く →</a></article><article data-subject="shakai">${badge('shakai')}<h2>たねちず</h2><p>都道府県・県庁所在地・地図記号・山と川を学ぶ教材。</p><a class="primary" href="https://shakai.manabi-map.app/">たねちずを開く →</a></article><article data-subject="math">${badge('math')}<h2>たねさんすう</h2><p>小学校の算数（数と計算）を学ぶ教材。</p><a class="primary" href="https://math.manabi-map.app/">たねさんすうを開く →</a></article><article data-subject="joho">${badge('joho')}<h2>たねデジ</h2><p>ローマ字・タイピング・プログラミングの考え方を学ぶ教材。</p><a class="primary" href="https://joho.manabi-map.app/">たねデジを開く →</a></article><article data-subject="shakai">${badge('nihon')}<h2>たねにほん</h2><p>47 都道府県の場所・形・県庁所在地を学ぶ教材。</p><a class="primary" href="https://nihon.manabi-map.app/">たねにほんを開く →</a></article><article>${badge('karuta')}<h2>郷土かるた</h2><p>地域のことばや文化に親しむ教材。</p><span class="state">準備中</span></article>`
+// 2026-12-10: 各教材のカードに、検索で探されている一覧・表のページへの直接の入口を足す（アプリのトップだけだと、
+// 「九九の表」「地図記号の一覧」を探している人がトップから探し直すことになる）。
+// 行き先はどれも JavaScript なしで本文が読める静的ページ（2026-12-10 に本番で 200 と題名を確かめた）。
+const learningApps = [
+  { subject: 'kokugo', pin: 'kanji', name: 'たねもじ', text: '漢字を学ぶ教材。', url: 'https://kanji.manabi-map.app/',
+    pages: [['小学3年生の送りがなの練習', 'https://kanji.manabi-map.app/grade-3/okurigana']] },
+  { subject: 'english', pin: 'english', name: 'たねワード', text: '英単語を学ぶ教材。', url: 'https://english.manabi-map.app/', pages: [] },
+  { subject: 'shakai', pin: 'shakai', name: 'たねちず', text: '都道府県・県庁所在地・地図記号・山と川を学ぶ教材。', url: 'https://shakai.manabi-map.app/',
+    pages: [['47 都道府県の一覧', 'https://shakai.manabi-map.app/list/prefectures'], ['県庁所在地の一覧', 'https://shakai.manabi-map.app/list/capitals'],
+      ['地図記号の一覧', 'https://shakai.manabi-map.app/list/symbols'], ['日本の主な山・川・平野', 'https://shakai.manabi-map.app/list/geography']] },
+  { subject: 'math', pin: 'math', name: 'たねさんすう', text: '小学校の算数（数と計算）を学ぶ教材。', url: 'https://math.manabi-map.app/',
+    pages: [['九九の表', 'https://math.manabi-map.app/table/kuku'], ['単位の表', 'https://math.manabi-map.app/table/units'], ['算数の単元（小1〜小6）', 'https://math.manabi-map.app/unit']] },
+  { subject: 'joho', pin: 'joho', name: 'たねデジ', text: 'ローマ字・タイピング・プログラミングの考え方を学ぶ教材。', url: 'https://joho.manabi-map.app/',
+    pages: [['ローマ字の表', 'https://joho.manabi-map.app/romaji'], ['タイピングの練習', 'https://joho.manabi-map.app/typing'], ['プログラミングの考え方', 'https://joho.manabi-map.app/program']] },
+  { subject: 'shakai', pin: 'nihon', name: 'たねにほん', text: '47 都道府県の場所・形・県庁所在地を学ぶ教材。', url: 'https://nihon.manabi-map.app/',
+    pages: [['都道府県と県庁所在地の一覧（地図つき）', 'https://nihon.manabi-map.app/list']] },
+]
+const pageList = (app) => app.pages.length === 0 ? ''
+  : `<ul class="deep" aria-label="${app.name}のページ">${app.pages.map(([label, url]) => `<li><a href="${url}">${label}</a></li>`).join('')}</ul>`
+const cards = learningApps.map((app) => `<article data-subject="${app.subject}">${badge(app.pin)}<h2>${app.name}</h2><p>${app.text}</p>${pageList(app)}<a class="primary" href="${app.url}">${app.name}を開く →</a></article>`).join('')
+  + `<article>${badge('karuta')}<h2>郷土かるた</h2><p>地域のことばや文化に親しむ教材。</p><span class="state">準備中</span></article>`
 // 学校の種類は、学校入口（school.manabi-map.app）を経由せず、ここから直接それぞれの行き先へ送る（2026-11-12 本人の案）。
 // 種類と行き先は学校入口の一覧と同じにする。学校入口の種類が増減したら、ここも合わせる
 const schoolKinds = [
@@ -31,6 +52,29 @@ const schoolKinds = [
   ['vocational', '専修学校（専門学校を含む）', 'https://school.manabi-map.app/vocational/'],
 ]
 for (const [id] of schoolKinds) if (!schoolThemes[id]) throw new Error(`School theme missing: ${id}`)
+// 都道府県から学校を探す（2026-12-10）。県を選ぶと、その県の学校の種類ごとの一覧へ直接行ける。
+// 行き先は高校版の /pref/<県>/ と学校入口の /<種類>/pref/<県>/（2026-12-10 に 47 県 × 5 種類が本番で 200 を確かめた）。
+// 県と地方の正本は web/data/prefectures.json。地方の呼び名は高校版の画面（i18n の regions）と同じにする
+const prefData = JSON.parse(await readFile(resolve(root, 'web/data/prefectures.json'), 'utf8')).prefectures
+const regionNames = { 'hokkaido-tohoku': '北海道・東北', kanto: '関東', chubu: '中部', kinki: '近畿', 'chugoku-shikoku': '中国・四国', 'kyushu-okinawa': '九州・沖縄' }
+if (prefData.length !== 47 || prefData.some((p) => !regionNames[p.region] || !/^[a-z]{2,20}$/.test(p.slug))) throw new Error('Invalid prefectures.json')
+const areaKinds = [
+  ['primary', '小学校', (slug) => `https://school.manabi-map.app/primary/pref/${slug}/`],
+  ['middle', '中学校', (slug) => `https://school.manabi-map.app/middle/pref/${slug}/`],
+  ['high-school', '高校・高専', (slug) => `https://high-school.manabi-map.app/pref/${slug}/`],
+  ['university', '大学・短大', (slug) => `https://school.manabi-map.app/university/pref/${slug}/`],
+  ['vocational', '専修学校', (slug) => `https://school.manabi-map.app/vocational/pref/${slug}/`],
+]
+for (const [id] of areaKinds) if (!schoolThemes[id]) throw new Error(`School theme missing: ${id}`)
+const areaSection = `<section id="area" class="area" aria-labelledby="area-title"><p class="eyebrow">住んでいる地域から</p><h2 id="area-title">都道府県から学校を探す</h2>`
+  + '<p>地方を開いて、都道府県と学校の種類を選んでください。その県の学校の一覧が開き、一覧から地図でも見られます。</p><div class="regions">'
+  + Object.entries(regionNames).map(([region, label]) => {
+    const prefs = prefData.filter((p) => p.region === region)
+    return `<details><summary>${label}<small>（${prefs.length}）</small></summary><ul class="prefs">`
+      + prefs.map((p) => `<li><b>${p.name}</b><span class="pref-kinds">${areaKinds.map(([id, name, url]) => `<a data-kind="${id}" href="${url(p.slug)}" aria-label="${p.name}の${name}">${name}</a>`).join('')}</span></li>`).join('')
+      + '</ul></details>'
+  }).join('')
+  + '</div></section>'
 const values = {
   origin: 'https://manabi-map.app', brand: 'まなびマップ', brandMark: brandMark(), favicon: favicon(), schoolBrand: 'Manabi Map（まなびマップ）',
   schoolAction: `<ul class="kinds" aria-label="学校の種類">${schoolKinds.map(([id, name, url]) => `<li><a class="primary" data-kind="${id}" href="${url}">${name} →</a></li>`).join('')}</ul>`,
@@ -64,6 +108,19 @@ const replaceOnce = (source, from, to) => {
 let page = replaceOnce(template, '<p class="lead">学校を探す。漢字を学ぶ。かるたで地域を知る。<br>目的に合った入口を選んで、少し先の毎日へ。</p>',
   `<p class="lead">学校を探す。漢字や英単語を学ぶ。<br>目的に合った入口を選んで、少し先の毎日へ。</p>${promises}`)
 page = replaceOnce(page, '    <aside>', `    ${newsSection}\n    <aside>`)
+// 検索結果に出る題と説明（2026-12-10）。「学ぶことも、通う場所も。」だけでは、何ができるサイトかが検索結果から分からない。
+// 共有したときの文（OGP）は今のまま
+page = replaceOnce(page, '<title>{{brand}} | 学ぶことも、通う場所も。</title><meta name="description" content="親子が学ぶことと通う場所を見つける総合入口。">',
+  '<title>{{brand}}｜全国の学校を地図で探す・無料で学ぶ</title><meta name="description" content="全国の小学校・中学校・高校・高専・大学・短大・専修学校を、都道府県ごとの一覧と地図で探せます。漢字・英単語・都道府県・算数・ローマ字を学ぶ教材も。どれも無料・会員登録なしで使えます。">')
+page = replaceOnce(page, '<nav aria-label="ページ内"><a href="#school">学校</a><a href="#learn">学ぶ</a><a href="#home">暮らし</a></nav>',
+  '<nav aria-label="ページ内"><a href="#school">学校</a><a href="#area">地域</a><a href="#learn">学ぶ</a><a href="#home">暮らし</a></nav>')
+page = replaceOnce(page, '    <section id="learn"', `    ${areaSection}\n    <section id="learn"`)
+// サイト名と運営者の構造化データ（検索結果のサイト名の表示に使われる）。HTML の中のスクリプトはこの JSON-LD だけで、実行はされない
+const jsonLd = JSON.stringify([
+  { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${values.origin}/#website`, name: values.brand, url: `${values.origin}/`, inLanguage: 'ja' },
+  { '@context': 'https://schema.org', '@type': 'Organization', '@id': `${values.origin}/#organization`, name: values.brand, url: `${values.origin}/`, sameAs: ['https://github.com/ishizakahiroshi/manabi-map'] },
+]).replaceAll('<', '\\u003c')
+page = replaceOnce(page, '</head>', `<script type="application/ld+json">${jsonLd}</script></head>`)
 const html = page.replace(/<meta name="robots" content="noindex">/, '')
   .replace('<link rel="stylesheet" href="/portal.css">', `<style>${css}</style>`)
   .replace(/\s*<aside><h2>これまで学校サイトを使っていた方へ<\/h2>[\s\S]*?<\/aside>/, '')
@@ -127,7 +184,7 @@ const files = {
   '/og-image.png': ['image/png', ogImage, 'base64'],
   '/robots.txt': ['text/plain; charset=utf-8', 'User-agent: *\nAllow: /\nDisallow: /auth/\nDisallow: /mypage\nDisallow: /favorites\nDisallow: /compare\nDisallow: /family/\n\nUser-agent: meta-externalagent\nUser-agent: Amazonbot\nUser-agent: GPTBot\nUser-agent: ClaudeBot\nUser-agent: CCBot\nUser-agent: Bytespider\nAllow: /api/v1/\nAllow: /api/catalog.json\nAllow: /data/\nDisallow: /\n\nSitemap: https://manabi-map.app/sitemap.xml\n'],
   '/sitemap.xml': ['application/xml; charset=utf-8', '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://manabi-map.app/</loc></url><url><loc>https://manabi-map.app/data/</loc></url><url><loc>https://manabi-map.app/legal/privacy/</loc></url></urlset>\n'],
-  '/llms.txt': ['text/plain; charset=utf-8', '# まなびマップ\n\n学ぶことと通う場所を見つける入口です。\n\n学校の種類を選ぶ: https://school.manabi-map.app/\n高校・高専: https://high-school.manabi-map.app/\n地ファクト: https://home.manabi-map.app/\nたねもじ（漢字）: https://kanji.manabi-map.app/\nたねワード（英語）: https://english.manabi-map.app/\nたねちず（社会）: https://shakai.manabi-map.app/\nたねさんすう（算数）: https://math.manabi-map.app/\nたねデジ（情報）: https://joho.manabi-map.app/\nたねにほん（社会・都道府県）: https://nihon.manabi-map.app/\n\n## 公開データ（API）\n\n全部の学校の種類の一覧: https://manabi-map.app/api/catalog.json\n説明: https://manabi-map.app/data/\n'],
+  '/llms.txt': ['text/plain; charset=utf-8', '# まなびマップ\n\n学ぶことと通う場所を見つける入口です。\n\n学校の種類を選ぶ: https://school.manabi-map.app/\n高校・高専: https://high-school.manabi-map.app/\n地ファクト: https://home.manabi-map.app/\nたねもじ（漢字）: https://kanji.manabi-map.app/\nたねワード（英語）: https://english.manabi-map.app/\nたねちず（社会）: https://shakai.manabi-map.app/\nたねさんすう（算数）: https://math.manabi-map.app/\nたねデジ（情報）: https://joho.manabi-map.app/\nたねにほん（社会・都道府県）: https://nihon.manabi-map.app/\n\n## 都道府県ごとの学校の一覧\n\n高校・高専: https://high-school.manabi-map.app/pref/<県>/（例: https://high-school.manabi-map.app/pref/gunma/）\n小学校・中学校・大学短大・専修学校: https://school.manabi-map.app/<種類>/pref/<県>/（例: https://school.manabi-map.app/primary/pref/gunma/）\n\n## 教材の一覧・表のページ\n\n' + learningApps.flatMap((app) => app.pages.map(([label, url]) => `${app.name}・${label}: ${url}\n`)).join('') + '\n## 公開データ（API）\n\n全部の学校の種類の一覧: https://manabi-map.app/api/catalog.json\n説明: https://manabi-map.app/data/\n'],
   '/data/': ['text/html; charset=utf-8', dataPage],
   '/legal/privacy/': ['text/html; charset=utf-8', privacyPage],
 }
