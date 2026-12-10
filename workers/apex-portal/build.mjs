@@ -29,7 +29,9 @@ const badge = (id) => `<span class="badge" aria-hidden="true"><svg><use href="#p
 const learningApps = [
   { subject: 'kokugo', pin: 'kanji', name: 'たねもじ', text: '漢字を学ぶ教材。', url: 'https://kanji.manabi-map.app/',
     pages: [['小学3年生の送りがなの練習', 'https://kanji.manabi-map.app/grade-3/okurigana']] },
-  { subject: 'english', pin: 'english', name: 'たねワード', text: '英単語を学ぶ教材。', url: 'https://english.manabi-map.app/', pages: [] },
+  // /words はたねワードの 2026-12-10 の変更（manabi-map-english の wt/word-list-pages）で足すページ。たねワードを先に出してから、この入口を出す
+  { subject: 'english', pin: 'english', name: 'たねワード', text: '英単語を学ぶ教材。', url: 'https://english.manabi-map.app/',
+    pages: [['テーマ別の英単語一覧', 'https://english.manabi-map.app/words']] },
   { subject: 'shakai', pin: 'shakai', name: 'たねちず', text: '都道府県・県庁所在地・地図記号・山と川を学ぶ教材。', url: 'https://shakai.manabi-map.app/',
     pages: [['47 都道府県の一覧', 'https://shakai.manabi-map.app/list/prefectures'], ['県庁所在地の一覧', 'https://shakai.manabi-map.app/list/capitals'],
       ['地図記号の一覧', 'https://shakai.manabi-map.app/list/symbols'], ['日本の主な山・川・平野', 'https://shakai.manabi-map.app/list/geography']] },

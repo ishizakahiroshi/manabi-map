@@ -38,7 +38,7 @@ assert.ok(html.includes('<nav aria-label="ページ内"><a href="#school">学校
   assert.ok(html.includes('.pref-kinds a[data-kind="primary"]{--k-button:#efc5c3;'), '都道府県の節の学校の種類に色が無い')
 }
 // 教材のカードから、一覧・表のページへ直接行ける（2026-12-10）
-for (const url of ['https://kanji.manabi-map.app/grade-3/okurigana', 'https://shakai.manabi-map.app/list/symbols', 'https://math.manabi-map.app/table/kuku', 'https://joho.manabi-map.app/romaji', 'https://nihon.manabi-map.app/list']) {
+for (const url of ['https://kanji.manabi-map.app/grade-3/okurigana', 'https://english.manabi-map.app/words', 'https://shakai.manabi-map.app/list/symbols', 'https://math.manabi-map.app/table/kuku', 'https://joho.manabi-map.app/romaji', 'https://nihon.manabi-map.app/list']) {
   assert.ok(html.includes(`<li><a href="${url}">`), `教材のページへの入口が無い: ${url}`)
 }
 assert.match(html, /<article data-subject="math">[\s\S]*?<ul class="deep" aria-label="たねさんすうのページ"><li><a href="https:\/\/math\.manabi-map\.app\/table\/kuku">九九の表<\/a><\/li>[\s\S]*?<\/ul><a class="primary" href="https:\/\/math\.manabi-map\.app\/">たねさんすうを開く →<\/a><\/article>/)// 学校の種類は、学校入口を経由せず、それぞれの行き先へ直接つなぐ
