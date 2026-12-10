@@ -1,7 +1,7 @@
 /**
  * 学校サイトの住所の移転（manabi-map.app → school.manabi-map.app）のお知らせ用の設定。
  *
- * docs/local/school/plan_school-subdomain-move.md の C2。サイトの住所そのもの（canonical・OGP 等）の
+ * docs/local/archive/school/plan_school-subdomain-move.md の C2。サイトの住所そのもの（canonical・OGP 等）の
  * 設定とは別にしてある。こちらは「どのホストで、いつまで、どのお知らせを出すか」だけを持つ。
  *
  * **switchDate が null のあいだは、どのお知らせも出ない。** 切替日はユーザーが決めてから入れる（C3）。

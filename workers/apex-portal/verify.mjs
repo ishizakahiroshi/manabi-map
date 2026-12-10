@@ -4,9 +4,44 @@ import { pathToFileURL } from 'node:url'
 const worker = (await import(pathToFileURL(process.argv[2]).href)).default
 const get = (path, method = 'GET') => worker.fetch(new Request(`https://manabi-map.app${path}`, { method }))
 const response = await get('/')
-const html = await response.text()
+const fullHtml = await response.text()
 assert.equal(response.status, 200)
-// 学校の種類は、学校入口を経由せず、それぞれの行き先へ直接つなぐ
+// 構造化データ（JSON-LD）は 1 つだけ。中身はサイト名と運営者（2026-12-10）。実行されるスクリプトではないので、
+// 下の「HTML にスクリプトを書かない」検査は、これを外した本文で行う
+const jsonLdBlocks = [...fullHtml.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+assert.equal(jsonLdBlocks.length, 1, 'JSON-LD は 1 つだけ')
+assert.match(jsonLdBlocks[0].index < fullHtml.indexOf('</head>') ? 'head' : 'body', /^head$/, 'JSON-LD は head の中')
+const ld = JSON.parse(jsonLdBlocks[0][1])
+assert.deepEqual(ld.map((x) => x['@type']), ['WebSite', 'Organization'])
+assert.equal(ld[0].name, 'まなびマップ'); assert.equal(ld[0].url, 'https://manabi-map.app/')
+const html = fullHtml.replace(jsonLdBlocks[0][0], '')
+// 検索結果に出る題と説明は、何ができるサイトかが分かる言葉にする（2026-12-10）。共有したときの文（OGP）は前のまま
+assert.ok(html.includes('<title>まなびマップ｜全国の学校を地図で探す・無料で学ぶ</title>'), '題が違う')
+assert.match(html, /<meta name="description" content="全国の小学校・中学校・高校・高専・大学・短大・専修学校を、都道府県ごとの一覧と地図で探せます。[^"]*無料・会員登録なし[^"]*">/)
+assert.ok(html.includes('<meta property="og:title" content="まなびマップ | 学ぶことも、通う場所も。">'), 'OGP の題は前のまま')
+// 都道府県から学校を探す（2026-12-10）: 6 地方・47 県・県ごとに 5 種類。行き先は高校版と学校入口の県ページ
+assert.ok(html.includes('<nav aria-label="ページ内"><a href="#school">学校</a><a href="#area">地域</a><a href="#learn">学ぶ</a><a href="#home">暮らし</a></nav>'))
+{
+  const area = html.slice(html.indexOf('<section id="area"'), html.indexOf('<section id="learn"'))
+  assert.ok(area.startsWith('<section id="area"'), '都道府県の節が学ぶの節の前に無い')
+  assert.equal((area.match(/<details>/g) || []).length, 6, '地方は 6 つ')
+  assert.equal((area.match(/<li><b>/g) || []).length, 47, '県は 47')
+  const links = [...area.matchAll(/<a data-kind="([a-z-]+)" href="([^"]+)" aria-label="([^"]+)">/g)]
+  assert.equal(links.length, 47 * 5)
+  for (const [, kind, href, label] of links) {
+    const slug = href.match(/\/pref\/([a-z]+)\/$/)?.[1]
+    assert.ok(slug, `県の行き先ではない: ${href}`)
+    const expected = kind === 'high-school' ? `https://high-school.manabi-map.app/pref/${slug}/` : `https://school.manabi-map.app/${kind}/pref/${slug}/`
+    assert.equal(href, expected, `行き先が違う: ${label}`)
+  }
+  assert.ok(area.includes('<li><b>群馬県</b><span class="pref-kinds"><a data-kind="primary" href="https://school.manabi-map.app/primary/pref/gunma/" aria-label="群馬県の小学校">小学校</a>'))
+  assert.ok(html.includes('.pref-kinds a[data-kind="primary"]{--k-button:#efc5c3;'), '都道府県の節の学校の種類に色が無い')
+}
+// 教材のカードから、一覧・表のページへ直接行ける（2026-12-10）
+for (const url of ['https://kanji.manabi-map.app/grade-3/okurigana', 'https://english.manabi-map.app/words', 'https://shakai.manabi-map.app/list/symbols', 'https://math.manabi-map.app/table/kuku', 'https://joho.manabi-map.app/romaji', 'https://nihon.manabi-map.app/list']) {
+  assert.ok(html.includes(`<li><a href="${url}">`), `教材のページへの入口が無い: ${url}`)
+}
+assert.match(html, /<article data-subject="math">[\s\S]*?<ul class="deep" aria-label="たねさんすうのページ"><li><a href="https:\/\/math\.manabi-map\.app\/table\/kuku">九九の表<\/a><\/li>[\s\S]*?<\/ul><a class="primary" href="https:\/\/math\.manabi-map\.app\/">たねさんすうを開く →<\/a><\/article>/)// 学校の種類は、学校入口を経由せず、それぞれの行き先へ直接つなぐ
 // 色は行き先の画面と同じ（school-themes.json。2026-11-14）
 for (const [kind, name, url] of [['primary', '小学校', 'https://school.manabi-map.app/primary/'], ['middle', '中学校', 'https://school.manabi-map.app/middle/'],
   ['high-school', '高校・高専', 'https://high-school.manabi-map.app/'], ['university', '大学・短大', 'https://school.manabi-map.app/university/'],
@@ -60,6 +95,7 @@ assert.ok(html.includes('<meta name="twitter:card" content="summary_large_image"
 assert.match(html, /<footer>[\s\S]*<a href="\/legal\/privacy\/">プライバシーポリシー・利用規約<\/a>[\s\S]*<\/footer>/)
 // 運営者とソース、安心材料、お知らせ（2026-11-14）。準備中のかるたは最初の案内に書かない
 assert.match(html, /<footer>[\s\S]*<a href="https:\/\/ishizakahiroshi\.com\/">運営者<\/a>[\s\S]*<a href="https:\/\/github\.com\/ishizakahiroshi\/manabi-map">/)
+assert.match(html, /<footer>[\s\S]*<a href="https:\/\/high-school\.manabi-map\.app\/legal\/sponsorship\/">スポンサー募集<\/a>/)
 assert.match(html, /<ul class="promises"[^>]*><li>どれも無料<\/li>/)
 assert.match(html, /<section id="news"[\s\S]*<time datetime="2026-11-13">/)
 assert.doesNotMatch(html, /<p class="lead">[^<]*かるた/)
@@ -94,7 +130,11 @@ assert.match(html, /<link rel="icon" type="image\/png" sizes="32x32" href="data:
 assert.match(html, /<link rel="icon" type="image\/svg\+xml" sizes="any" href="data:image\/svg\+xml;base64,[A-Za-z0-9+/]+=*">/)
 assert.doesNotMatch(html, /<link rel="[^"]*icon[^"]*"[^>]*href="(?!data:)/)
 for (const path of ['/robots.txt', '/sitemap.xml', '/llms.txt']) assert.equal((await get(path)).status, 200)
-const robots = await (await get('/robots.txt')).text()
+{
+  const llms = await (await get('/llms.txt')).text()
+  assert.match(llms, /高校・高専: https:\/\/high-school\.manabi-map\.app\/pref\/<県>\//)
+  assert.match(llms, /たねさんすう・九九の表: https:\/\/math\.manabi-map\.app\/table\/kuku\n/)
+}const robots = await (await get('/robots.txt')).text()
 assert.match(robots, /User-agent: GPTBot/)
 assert.match(robots, /Allow: \/api\/v1\/[\s\S]*Disallow: \//)
 assert.equal((await get('/')).headers.get('x-robots-tag'), null)

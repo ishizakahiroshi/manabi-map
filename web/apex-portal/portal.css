@@ -66,6 +66,34 @@ p{line-height:1.9}
 .cards h2{margin:4px 0 0}
 .cards p{margin:0 0 10px}
 .cards .state,.cards .primary{justify-self:start}
+/* 教材のカードの中の、一覧・表のページへの入口（2026-12-10）。ボタンと絵の列がずれないよう、絵以外は 2 列目に置く */
+.cards article>:not(.badge){grid-column:2}
+/* 隣のカードと高さがそろうとき、行の間が空かないよう上に詰める */
+.cards article{align-content:start}
+.deep{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px}
+.deep a{min-height:40px;font-size:14px;font-weight:700}
+/* 都道府県から学校を探す（2026-12-10）。地方ごとに畳み、開くと県ごとに学校の種類が並ぶ。色は学校の種類のボタンと同じ */
+.area{margin-top:56px}
+.area>h2{font-size:28px;margin-bottom:8px}
+.area>p:not(.eyebrow){margin:0 0 16px;color:var(--muted)}
+.regions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;align-items:start}
+.regions details{background:var(--card);border:2px solid var(--ink);border-radius:22px;box-shadow:3px 4px 0 #241f1a1c;min-width:0}
+.regions summary{cursor:pointer;min-height:52px;display:flex;align-items:center;gap:6px;padding:8px 22px;font-size:18px;font-weight:750;border-radius:20px}
+.regions summary small{font-size:13px;color:var(--muted)}
+/* display:flex にすると開閉の三角が消えるので、右端に開く・閉じるの印を出す */
+.regions summary{list-style:none}
+.regions summary::-webkit-details-marker{display:none}
+.regions summary::after{content:"＋";margin-left:auto;font-size:20px;line-height:1;color:var(--muted)}
+.regions details[open] summary::after{content:"－"}
+.regions summary:focus-visible{outline:3px solid #9d471e;outline-offset:2px}
+.regions details[open] summary{border-bottom:2px dashed #cbbda8;border-radius:20px 20px 0 0}
+.prefs{list-style:none;margin:0;padding:6px 18px 14px}
+.prefs li{display:grid;grid-template-columns:5.5em 1fr;gap:4px 10px;align-items:center;padding:6px 0;border-bottom:1.5px dashed #e3d8c6}
+.prefs li:last-child{border-bottom:0}
+.prefs b{font-size:15px}
+.pref-kinds{display:flex;flex-wrap:wrap;gap:6px}
+.pref-kinds a{min-height:36px;padding:2px 10px;border:1.5px solid var(--ink);border-radius:999px;background:var(--k-button,var(--card));color:var(--ink);font-size:13px;font-weight:700;text-decoration:none;line-height:1.5}
+.pref-kinds a:hover{background:var(--k-hover,var(--peach))}
 .home{display:flex;align-items:center;gap:24px;margin-top:22px;padding:28px}
 .home .badge{flex:0 0 92px;background:#e2edf1}
 .home .badge svg{width:46px;height:46px}
@@ -108,6 +136,11 @@ footer a{flex-basis:100%}
 .badge svg{width:45px;height:54px}
 .cards article{padding:22px;grid-template-columns:1fr}
 .cards .badge{grid-row:auto}
+.cards article>:not(.badge){grid-column:1}
+.regions{grid-template-columns:1fr}
+.area>h2{font-size:24px}
+.prefs{padding:4px 14px 12px}
+.prefs li{grid-template-columns:1fr}
 .home{align-items:flex-start;flex-direction:column;padding:22px;gap:12px}
 .home .badge{flex-basis:76px}
 .home .badge svg{width:38px;height:38px}

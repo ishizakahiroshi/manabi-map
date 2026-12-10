@@ -21,6 +21,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { SITE_ORIGIN } from '../../web/scripts/lib/site.mjs';
 
 const UA = `manabi-map-official-fetch/1.0 (+${SITE_ORIGIN}; contact: hello@manabi-map.app)`;
@@ -53,11 +54,15 @@ function urlKey(url) {
   return createHash('sha1').update(url).digest('hex');
 }
 
-async function fetchWithRetry(url) {
+// timeoutMs は応答ヘッダーだけでなく本文の受信の終わりまでを覆う（本文が途中で止まるサイトでも
+// 待ち続けずにリトライへ回すため）。options はテストで短い時間を渡すためのもの。
+async function fetchWithRetry(url, options = {}) {
+  const timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
+  const backoffBaseMs = options.backoffBaseMs ?? 1000;
   let lastErr = null;
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), TIMEOUT_MS);
+    const timer = setTimeout(() => ac.abort(), timeoutMs);
     const started = Date.now();
     try {
       const res = await fetch(url, {
@@ -65,17 +70,18 @@ async function fetchWithRetry(url) {
         signal: ac.signal,
         redirect: 'follow',
       });
-      clearTimeout(timer);
       if (res.status >= 500) {
+        clearTimeout(timer);
         lastErr = new Error(`http_${res.status}`);
         if (attempt < MAX_RETRIES) {
-          const backoff = 1000 * Math.pow(2, attempt - 1);
+          const backoff = backoffBaseMs * Math.pow(2, attempt - 1);
           await sleep(backoff);
           continue;
         }
         return { ok: false, status: res.status, attempt, elapsedMs: Date.now() - started, error: lastErr.message };
       }
       const buf = Buffer.from(await res.arrayBuffer());
+      clearTimeout(timer);
       return {
         ok: res.ok,
         status: res.status,
@@ -91,7 +97,7 @@ async function fetchWithRetry(url) {
       clearTimeout(timer);
       lastErr = err;
       if (attempt < MAX_RETRIES) {
-        const backoff = 1000 * Math.pow(2, attempt - 1);
+        const backoff = backoffBaseMs * Math.pow(2, attempt - 1);
         await sleep(backoff);
         continue;
       }
@@ -180,7 +186,9 @@ async function main() {
 // Named export for testing
 export { fetchWithRetry, parseArgs, urlKey, sha256Buf };
 
-if (import.meta.url === `file://${process.argv[1].replace(/\\/g, '/')}` || import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/'))) {
+// import.meta.url は空白や日本語を % で符号化した file URL なので、argv[1] も同じ形へ直して比べる
+// （pdf-extract.mjs・gsi-batch-geocode.mjs と同じ判定）。
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   main().catch((err) => {
     console.error('fatal:', err);
     process.exit(1);
