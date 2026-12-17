@@ -66,6 +66,46 @@
 - **公開データ（学校情報等）**: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - **サードパーティライセンス**: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
+## 開発
+
+手元で検査を回すための手順です。中身は [`.github/workflows/validate.yml`](.github/workflows/validate.yml) と同じで、これが正本です。
+
+> 公開中の版との対応: 冒頭の注記のとおり `web/src`・`functions`・`web/supabase` は高校版の旧版です。公開中の高校版と同じ版のソースは、このリポジトリにはまだありません。
+
+### 必要なもの
+
+- Node.js 24
+- pnpm 11.1.1（`corepack pnpm@11.1.1` でも動きます）
+- Python 3（`pnpm test` とデータ準備のスクリプトは `python` コマンドを呼びます）
+
+### インストールと検査
+
+```bash
+cd web
+pnpm install --frozen-lockfile
+pnpm typecheck
+pnpm lint
+pnpm test
+```
+
+`pnpm test` は vitest・静的出力・functions・学校データ・ローカルデータ（Python）・通学時間の 6 系統をまとめて回します。DB・鍵・ネットワークは使いません。
+
+### 合成データでのビルド
+
+学校の実データを使わず、作り物のデータでアプリ・SSR・SEO・静的出力を組み立てて検査します。出力先 `$OUT` はリポジトリの外の一時ディレクトリにしてください。
+
+```bash
+cd web
+OUT="$(mktemp -d)"
+python -B ../scripts/local-data/prepare_school_ci.py --output "$OUT/input.json"
+python -B ../scripts/local-data/store_school.py import --input "$OUT/input.json" --db "$OUT/source.sqlite" --apply
+python -B ../scripts/local-data/store_school.py export --db "$OUT/source.sqlite" --output "$OUT/bundle"
+node scripts/build-school-candidates.mjs --snapshot="$OUT/bundle/snapshot.json" --manifest="$OUT/bundle/manifest.json" --output-root="$OUT/build"
+node scripts/check-payload-budget.mjs --dist "$OUT/build/dist-high-school"
+```
+
+このビルドは配備しません。本番の配備は別の工程です。
+
 ## コントリビュート
 
 学校情報の修正提案や誤りの報告は、各学校の詳細ページにある「＋ 情報を提供する」からお知らせください。掲載情報の削除・訂正要請は takedown@manabi-map.app までご連絡ください。コードの Contribution ガイドは順次整備していきます。
