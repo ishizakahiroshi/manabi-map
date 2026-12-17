@@ -715,7 +715,7 @@ function renderPrefPage(pref, prefIndex) {
   // 群馬のみ description 案A（workshop #85、SEO第1段は群馬のみ）。他県の生成文は変えない。
   const description =
     pref.slug === 'gunma'
-      ? '群馬県の高校一覧を市区町村ごとに掲載。県立高校は全県一区のため、通える範囲を地図で確かめながら、公立・私立を公平に比べて親子で候補を絞れる学校選びの地図ノートです。'
+      ? '群馬県の高校一覧を市区町村ごとに掲載。県立高校は全県一区のため、通える範囲を地図で確かめながら、公立・私立を同じ一覧で比べて親子で候補を絞れる学校選びの地図ノートです。'
       : `${pref.name}の高校一覧（${count} 校）。市区町村ごとに校名・設置区分・課程を掲載。` +
         '地図で場所を確認し、気になる学校の保存や家族での見学メモ共有ができる無料の学校選びサービスです。'
   const withHead = renderHead(template, { title, description, url })
