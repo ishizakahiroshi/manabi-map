@@ -22,6 +22,37 @@ import { NotFoundPage } from './NotFoundPage'
 
 /** 解決不能校の受け皿（scripts/lib/municipalities.mjs の UNRESOLVED_CITY_LABEL と同値）。 */
 const UNRESOLVED_CITY = 'その他'
+// 群馬ページのみの冒頭説明と表示FAQ（workshop #85、SEO第1段は群馬のみ）。
+// FAQ文はこの定数1か所が正本。FAQPage構造化データは追加しない。
+const GUNMA_INTRO =
+  '群馬県の高校を市区町村ごとに掲載しています。並び順は市区町村コード順・同一市区町村内は五十音順で、おすすめ順ではありません。県立高校は全県一区のため、志願できる範囲と毎日通える範囲は分けて、地図と通学経路で確かめてください。'
+const GUNMA_FAQ: ReadonlyArray<{ q: string; a: string }> = [
+  {
+    q: '群馬県の県立高校に学区はありますか？',
+    a: '群馬県では全県立高校の通学区域が一つ（全県一区）で、県内のどこに住んでいても希望する県立高校を志願できます。ただし通学時間や交通手段は学校ごとに大きく違うため、志願できることと毎日通えることは分けて確認してください。',
+  },
+  {
+    q: 'この一覧の並び順は、学校のおすすめ順ですか？',
+    a: 'いいえ。並び順は学校の優劣や人気を表すものではありません。並び順は広告とは関係なく、市区町村コード順・同一市区町村内は五十音順で固定です。',
+  },
+  {
+    q: 'どの学校が載っていますか？',
+    a: '群馬県内にある高校を、設置区分（県立・市立・私立など）と課程（全日制・定時制・通信制など）とあわせて掲載しています。閉校・募集停止などは状態を表示します。',
+  },
+  {
+    q: '入試日程や募集人員はどこで確認できますか？',
+    a: '公立高校については群馬県教育委員会の「高校入試」ページで、私立高校については各学校の公式発表で確認してください。このページは学校選びの検討用の一覧で、入試の最新情報の正本ではありません。',
+  },
+  {
+    q: '通学時間はどうやって調べればいいですか？',
+    a: '自宅から学校までの経路を、登校する時間帯で確認してください。所要時間だけでなく、電車・バスの本数、乗り換え、悪天候時の代替経路もあわせて見ると、通い続けられるか判断しやすくなります。',
+  },
+  {
+    q: '偏差値や合格可能性は分かりますか？',
+    a: 'この一覧では学校の順位付けや合格可能性の判定はしません。偏差値の目安は編集推計として学校ページ等に載る場合がありますが、公式偏差値・合格判定ではありません。学力の目安が必要な場合は、学校説明会や中学校の進路指導など、公式・対面の情報とあわせて判断してください。',
+  },
+]
+
 const viewStateKey = (slug: string) => `manabi:pref-view:${slug}`
 type PrefViewState = { open: string[]; scroll: number }
 
@@ -432,6 +463,7 @@ export function PrefecturePage({ userData }: Props) {
 
         <h1 className="hub-title">{t('prefPage.title', { pref: pref.name, n: prefSchools.length })}</h1>
         <p className="mini-hint soft">{t('prefPage.notice')}</p>
+        {pref.slug === 'gunma' && <p className="mini-hint soft">{GUNMA_INTRO}</p>}
 
         {loading && <div className="mini-hint">{t('common.loading')}</div>}
         {error && <div className="mini-hint bad" role="alert">{error}</div>}
@@ -579,6 +611,18 @@ export function PrefecturePage({ userData }: Props) {
               </details>
             ))}
           </>
+        )}
+
+        {pref.slug === 'gunma' && (
+          <section aria-label="群馬県の高校選びについて">
+            <h2 className="hub-title">群馬県の高校選びについて</h2>
+            {GUNMA_FAQ.map((item) => (
+              <div key={item.q}>
+                <h3>{item.q}</h3>
+                <p className="mini-hint soft">{item.a}</p>
+              </div>
+            ))}
+          </section>
         )}
 
         <p>
