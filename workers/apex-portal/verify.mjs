@@ -135,8 +135,9 @@ for (const path of ['/robots.txt', '/sitemap.xml', '/llms.txt']) assert.equal((a
   assert.match(llms, /高校・高専: https:\/\/high-school\.manabi-map\.app\/pref\/<県>\//)
   assert.match(llms, /たねさんすう・九九の表: https:\/\/math\.manabi-map\.app\/table\/kuku\n/)
 }const robots = await (await get('/robots.txt')).text()
-assert.match(robots, /User-agent: GPTBot/)
-assert.match(robots, /Allow: \/api\/v1\/[\s\S]*Disallow: \//)
+// AI のクローラーは名指しで絞らない（* の段のまま全ページを読める）
+assert.match(robots, /User-agent: \*\nAllow: \/\n/)
+assert.doesNotMatch(robots, /GPTBot|ClaudeBot|meta-externalagent|Amazonbot|CCBot|Bytespider/)
 assert.equal((await get('/')).headers.get('x-robots-tag'), null)
 assert.equal((await get('/', 'HEAD')).status, 200)
 assert.equal((await get('/', 'POST')).status, 405)
@@ -220,7 +221,7 @@ assert.doesNotMatch(dataHtml, /<script|<img\b|<link\b[^>]*stylesheet/i)
 const toData = await get('/data')
 assert.equal(toData.status, 301); assert.equal(toData.headers.get('location'), '/data/')
 assert.match(html, /<footer>[\s\S]*<a href="\/data\/">公開データ・API<\/a>/)
-assert.match(await (await get('/robots.txt')).text(), /Allow: \/api\/catalog\.json/)
+assert.match(await (await get('/robots.txt')).text(), /https:\/\/manabi-map\.app\/api\/catalog\.json/)
 assert.match(await (await get('/sitemap.xml')).text(), /https:\/\/manabi-map\.app\/data\//)
 
 // /api/catalog.json は高校版と学校入口の dataset.json を読んでまとめる
