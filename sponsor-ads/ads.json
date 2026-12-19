@@ -7,7 +7,7 @@
   "ads": [
     {
       "id": "a8-tsushin-koko",
-      "enabled": true,
+      "enabled": false,
       "placements": ["home", "favorites", "region"],
       "prefectures": "all",
       "category": "school",
@@ -23,7 +23,7 @@
   ],
   "parentGuide": {
     "id": "a8-tsushin-koko-guide",
-    "enabled": true,
+    "enabled": false,
     "category": "school",
     "categoryText": "通信制高校の資料請求",
     "title": "通信制高校をまとめて比べる",
