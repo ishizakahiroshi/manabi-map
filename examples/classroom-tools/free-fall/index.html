@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ja"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>自由落下の時間 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../physics-wave.css">
+  <script defer src="../physics-wave.js"></script><script defer src="model.js"></script><script defer src="../form.js"></script>
+</head><body><main>
+  <header class="no-print"><a href="../index.html">教室の道具</a><h1>自由落下の時間</h1><p>静かに放した模型の球が地面に着くまでの高さと速さを、時刻ごとに見ます。</p></header>
+  <form class="no-print">
+    <div class="fields"><label>初めの高さ（m）<input id="height" type="number" required min="0" max="30" step="any" value="4.903325"></label>
+      <label>経過時間（s）<input id="time" type="number" required min="0" max="20" step="any" value="0.5"></label></div>
+    <p id="assumption">初速度0、空気抵抗なし、重力加速度9.80665 m/s²の模型です。最初に地面に触れた時点で計算を止めます。</p>
+    <div class="actions"><button type="submit">計算する</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+    <p id="status" role="status"></p>
+  </form>
+  <div id="preview" role="region" aria-label="計算結果"></div>
+</main></body></html>

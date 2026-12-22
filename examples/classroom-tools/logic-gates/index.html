@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ja"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>論理ゲートの実験 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../digital-lab.css">
+  <script defer src="../digital-lab.js"></script><script defer src="lab.js"></script>
+</head><body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>論理ゲートの実験</h1><p>入力とゲートを切り替えて、出力が1になる組み合わせを探しましょう。</p></header>
+<form class="no-print"><div class="fields"><label>ゲート<select id="kind"><option>AND</option><option>OR</option><option>NOT</option><option>XOR</option></select></label><label>入力A<select id="a"><option>0</option><option selected>1</option></select></label><label>入力B<select id="b"><option selected>0</option><option>1</option></select></label></div>
+<div class="actions"><button type="submit">実行</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+<p id="status" role="status"></p></form>
+<article class="sheet roster lab" aria-label="実験結果"><h2>論理ゲートの実験</h2><div id="result"></div></article>
+</main></body></html>

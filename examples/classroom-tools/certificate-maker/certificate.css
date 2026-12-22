@@ -1,0 +1,31 @@
+.certificate {
+  width: 100%;
+  aspect-ratio: 186 / 273;
+  container-type: inline-size;
+  background: #fffef9;
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", serif;
+}
+.certificate.wide-certificate { aspect-ratio: 273 / 186; }
+.certificate-frame {
+  height: 100%;
+  border: 3px double #9b874d;
+  padding: 5%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: safe center;
+  font-size: var(--type-size);
+  line-height: 1.55;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.certificate h2 { font-size: 1.85em; margin: 0 0 .6em; }
+.certificate p { margin: 0; }
+.certificate .recipient { font-size: 1.1em; font-weight: bold; }
+.certificate .message { margin: 1em 0; white-space: pre-wrap; text-align: start; }
+.certificate .credit { text-align: end; }
+.certificate.measure { position: fixed; visibility: hidden; top: 0; left: 0; width: 720px; }
+@media print {
+  .certificate { width: 186mm; height: 272mm; }
+  .certificate.wide-certificate { page: wide-paper; width: 273mm; height: 185mm; }
+}

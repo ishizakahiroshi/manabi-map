@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>確率の実験室 | 教室の道具</title><link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../math-labs.css">
+<script defer src="../math-labs.js"></script><script defer src="probability-trials.js"></script></head>
+<body><main><header class="no-print"><a href="../index.html">教室の道具</a><h1>確率の実験室</h1><p>コインやサイコロを繰り返し投げて、出た割合を理論上の割合と比べます。</p></header>
+<form class="no-print"><label>道具<select id="faces"><option value="2">コイン</option><option value="6">サイコロ</option></select></label><label>1回に追加する試行数<input id="trials" type="number" min="1" max="10000" value="100" required></label><label>乱数の種（同じ種で再現）<input id="seed" type="number" min="0" max="4294967295" value="1" required></label><div class="actions"><button id="roll" type="button">試行を追加</button></div><div class="actions"><button type="reset">初期値に戻す</button><button id="print" type="button">印刷 / PDF</button></div>
+<p id="status" role="status"></p></form><section id="view" class="sheet lab" aria-label="実験結果"></section></main></body></html>

@@ -1,0 +1,9 @@
+.sheet { padding: 1rem; }
+h2,h3 { margin: .6rem 0; }
+dl { display: flex; flex-wrap: wrap; gap: .75rem 2rem; }
+dd { margin: 0; font-size: 1.4rem; font-weight: bold; font-variant-numeric: tabular-nums; }
+textarea, input { min-width: 0; width: 100%; }
+#reading { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; }
+table { width: 100%; border-collapse: collapse; }
+td,th { padding: .3rem; text-align: left; border-bottom: 1px solid #b9c9bf; }
+@media print { .sheet { padding: 0; } tr { break-inside: avoid; } }

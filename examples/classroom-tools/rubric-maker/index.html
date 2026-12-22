@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ルーブリック作成 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <link rel="stylesheet" href="rubric.css">
+  <script defer src="rubric.js"></script>
+  <script defer src="../form.js"></script>
+</head>
+<body><main>
+  <header class="no-print"><a href="../index.html">教室の道具</a><h1>ルーブリック作成</h1><p>観点ごとに段階の目安を書いて評価表を作れます。目安を空欄にすると、印刷して手書きできます。</p></header>
+  <form class="no-print">
+    <div class="fields">
+      <label>編集する観点<select id="criterion"></select></label>
+      <label>観点の名前<input id="criterionName" maxlength="80" required></label>
+    </div>
+    <div class="actions"><button type="button" id="addCriterion">観点を追加</button><button type="button" id="removeCriterion">選択中の観点を削除</button></div>
+    <fieldset><legend>この観点の段階と目安</legend><div id="levels"></div></fieldset>
+    <div class="actions"><button type="button" id="addLevel">段階を追加</button></div>
+    <p>段階の名前は全観点で共通です。段階を削除すると、各観点に書いたその段階の目安も消えます。</p>
+    <div class="actions"><button type="submit">作成</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+    <p id="status" role="status"></p>
+  </form>
+  <div id="preview" role="region" aria-label="印刷プレビュー"></div>
+</main></body></html>

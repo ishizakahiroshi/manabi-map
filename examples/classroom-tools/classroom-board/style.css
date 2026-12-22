@@ -1,0 +1,15 @@
+body.presenting header { display: none; }
+#display { overflow-wrap: anywhere; }
+#display:fullscreen { background: #edf4ef; overflow-y: auto; padding: clamp(.7rem,4vw,3rem); }
+#preview { padding: clamp(1rem,3vw,2rem); }
+#board-title { font-size: clamp(2rem,5.5vw,6rem); line-height: 1.16; }
+#board-instructions { white-space: pre-wrap; border-block: 1px solid #b1c5b9; padding-block: .7em; }
+#board-instructions, #board-steps { font-size: clamp(1.3rem,3vw,3.7rem); line-height: 1.5; }
+#board-steps { padding-inline-start: 2em; }
+#board-steps li { margin-block: .3em; break-inside: avoid; }
+#board-steps li::marker { font-weight: bold; }
+@media print {
+  #preview { padding: 0; }
+  #board-title { font-size: 25pt; }
+  #board-instructions, #board-steps { font-size: 15pt; }
+}

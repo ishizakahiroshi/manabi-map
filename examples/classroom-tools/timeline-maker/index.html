@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>年表メーカー | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <link rel="stylesheet" href="timeline.css">
+  <script defer src="timeline.js"></script>
+  <script defer src="../form.js"></script>
+</head>
+<body data-tool="timeline-maker">
+<main>
+  <header class="no-print">
+    <a href="../index.html">教室の道具</a>
+    <h1>年表メーカー</h1>
+    <p>日付と出来事を1行ずつ入力して、古い順に並べた年表を印刷できます。</p>
+  </header>
+  <form class="no-print">
+    <div class="fields">
+      <label class="wide">年表の題名<input id="title" required maxlength="80" value="観察の記録"></label>
+      <label class="wide">日付と出来事（最大100件）<textarea id="events" required rows="7" aria-describedby="format">2025-01-01 新しい観察ノートを開いた
+2024-02-29 小さな芽を見つけた
+2024-12-31 一年間の記録をまとめた</textarea></label>
+      <small id="format" class="wide">例：2024-02-29 小さな芽を見つけた。日付と出来事を空白で区切ります。同じ日の出来事は入力順に並びます。</small>
+    </div>
+    <div class="actions"><button type="submit">作成</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+    <p id="status" role="status"></p>
+  </form>
+  <div id="preview" role="region" aria-label="印刷プレビュー"></div>
+</main>
+</body>
+</html>

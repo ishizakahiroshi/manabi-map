@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>宿題ボード | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <link rel="stylesheet" href="board.css">
+  <script src="board.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <a class="no-print" href="../">教室の道具</a>
+    <h1>宿題ボード</h1>
+    <p class="no-print">宿題を追加すると、提出日ごとに整理できます。記録はページを閉じたり再読み込みすると消えます。</p>
+  </header>
+  <form class="no-print" autocomplete="off">
+    <div class="fields">
+      <label>宿題名<input id="title" type="text" required maxlength="200" placeholder="例：算数のプリント"></label>
+      <label>提出日（任意）<input id="due" type="date" min="0001-01-01" max="9999-12-31"></label>
+    </div>
+    <div class="actions">
+      <button type="submit">追加</button>
+      <button type="button" id="print" disabled>印刷 / PDF</button>
+    </div>
+    <p id="status" role="status"></p>
+  </form>
+  <p id="summary"></p>
+  <div id="board"></div>
+</main>
+</body>
+</html>

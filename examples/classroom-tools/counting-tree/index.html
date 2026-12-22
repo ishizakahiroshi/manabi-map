@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>順列・組合せの樹形図 | 教室の道具</title>
+<link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../math-wave.css">
+<script defer src="../math-wave.js"></script><script defer src="app.js"></script>
+</head><body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>順列・組合せの樹形図</h1><p>異なるものから重複なく選び、順番を区別する場合と区別しない場合の個数を比べます。</p></header>
+<form class="no-print"><div class="fields"><label>全体の個数<input type="number" id="n" value="5" min="0" max="200" step="1" required></label><label>選ぶ個数<input type="number" id="k" value="2" min="0" max="200" step="1" required></label><label>樹形図の種類<select id="mode"><option value="comb">組合せ</option><option value="perm">順列</option></select></label></div>
+<div class="actions"><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div><p id="status" role="status"></p></form>
+<section class="sheet lab" id="preview" aria-label="実験結果"><h2>順列・組合せの樹形図</h2><div id="output"></div></section>
+</main></body></html>

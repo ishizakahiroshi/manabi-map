@@ -1,0 +1,12 @@
+.timeline { padding: clamp(1rem, 3vw, 2rem); overflow-wrap: anywhere; }
+.timeline h2 { margin: 0 0 1rem; }
+.timeline ol { margin: 0; padding: 0; list-style: none; }
+.timeline li { position: relative; margin-left: .3rem; padding: 0 0 .9rem 1.25rem; border-left: 2px solid #91b8ac; }
+.timeline li::before { content: ''; position: absolute; left: -.33rem; top: .5rem; width: .52rem; height: .52rem; border-radius: 50%; background: #207461; border: 1px solid #215e52; }
+.timeline time { font-variant-numeric: tabular-nums; color: #285f52; font-weight: bold; }
+.timeline li p { margin: .15em 0 0; }
+@media print {
+  .timeline { padding: 0; }
+  .timeline li { break-inside: avoid; }
+  .timeline h2 { break-after: avoid; }
+}
