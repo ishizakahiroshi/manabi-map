@@ -7,6 +7,7 @@ import {
   isValidHomeLocation,
   normalizeHomeForPersistence,
   parseStoredHome,
+  toastDurationMs,
 } from './AppContext'
 import { getAnalyticsSessionId } from '../lib/analytics'
 
@@ -114,5 +115,14 @@ describe('sign-out device cleanup', () => {
       removeItem: () => { throw new Error('storage disabled') },
     })
     expect(() => clearSignedOutDeviceState()).not.toThrow()
+  })
+})
+
+describe('toastDurationMs', () => {
+  it('短い知らせは 1.6 秒のまま、長い知らせは読み終わるまで出し、上限を超えない', () => {
+    expect(toastDurationMs('保存しました')).toBe(1600)
+    expect(toastDurationMs('合'.repeat(40))).toBe(4800)
+    expect(toastDurationMs('Could not load. Please check your connection.')).toBeGreaterThan(2500)
+    expect(toastDurationMs('合'.repeat(1000))).toBe(12000)
   })
 })

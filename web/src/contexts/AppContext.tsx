@@ -61,6 +61,13 @@ export function isValidHomeLocation(value: unknown): value is HomeLocation {
   )
 }
 
+/** 知らせの帯を出しておく時間。短い知らせは 1.6 秒、長い文は読み終わるまで延ばす（英数字は半分で数える）。 */
+export function toastDurationMs(msg: string): number {
+  let length = 0
+  for (const char of msg) length += char.charCodeAt(0) < 0x80 ? 0.5 : 1
+  return Math.min(12000, Math.max(1600, Math.round(length * 120)))
+}
+
 /**
  * 端末・DBに残す中心地点を必要最小限の形にする。
  * geocoderの詳細labelとexact coordinateはこの関数の外へ永続化しない。
@@ -131,7 +138,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setToastMsg(msg)
     setToastShow(true)
     if (toastTimer.current) clearTimeout(toastTimer.current)
-    toastTimer.current = setTimeout(() => setToastShow(false), 1600)
+    toastTimer.current = setTimeout(() => setToastShow(false), toastDurationMs(msg))
   }, [])
 
   /**
