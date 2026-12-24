@@ -1168,7 +1168,7 @@ body[data-sheet-open="true"] .leaflet-bottom { display: none; }
 .mine-row .n { flex: 1; font-family: var(--display); font-weight: 700; font-size: 0.94rem; }
 .mine-row .ref { color: var(--ink-soft); font-size: 0.82rem; margin-right: 4px; }
 .mine-row .val {
-  width: 56px; padding: 6px 8px; font-family: var(--body); font-size: 1rem;
+  width: 72px; padding: 6px 8px; font-family: var(--body); font-size: 1rem;
   border: 2px solid var(--ink); border-radius: 10px; background: #fff; text-align: center;
 }
 .mine-row .clr {
