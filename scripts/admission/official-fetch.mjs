@@ -15,7 +15,8 @@
 //   --cache-dir 指定時: sha1(url).bin と .meta.json を書き出す
 //   常に stderr へ 1 URL 1 行の JSON ログ (url / status / bytes / sha256 / attempt / elapsed_ms)
 //
-// リトライ: 5xx / ECONNRESET / タイムアウト は 3 回まで指数バックオフ (1s, 2s, 4s)
+// リトライ: 429 / 5xx / ECONNRESET / タイムアウト は 3 回まで指数バックオフ (1s, 2s, 4s)
+//           429 の応答に Retry-After の秒数があれば、60 秒を上限にその時間だけ待つ
 // politeness: 連続 fetch 間で --sleep-ms (既定 500ms) スリープ
 
 import { createHash } from 'node:crypto';
@@ -28,6 +29,7 @@ const UA = `manabi-map-official-fetch/1.0 (+${SITE_ORIGIN}; contact: hello@manab
 const DEFAULT_SLEEP_MS = 500;
 const MAX_RETRIES = 3;
 const TIMEOUT_MS = 30000;
+const MAX_RETRY_AFTER_MS = 60000;
 
 function parseArgs(argv) {
   const args = { urls: [], out: null, cacheDir: null, list: null, sleepMs: DEFAULT_SLEEP_MS };
@@ -54,11 +56,18 @@ function urlKey(url) {
   return createHash('sha1').update(url).digest('hex');
 }
 
+// Retry-After の秒数（上限つき）。日付の形や、書いていないときは 0。
+function retryAfterMs(res) {
+  const value = res.headers.get('retry-after') ?? '';
+  return /^\d+$/.test(value) ? Math.min(Number(value) * 1000, MAX_RETRY_AFTER_MS) : 0;
+}
+
 // timeoutMs は応答ヘッダーだけでなく本文の受信の終わりまでを覆う（本文が途中で止まるサイトでも
 // 待ち続けずにリトライへ回すため）。options はテストで短い時間を渡すためのもの。
 async function fetchWithRetry(url, options = {}) {
   const timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
   const backoffBaseMs = options.backoffBaseMs ?? 1000;
+  const wait = options.sleep ?? sleep;
   let lastErr = null;
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     const ac = new AbortController();
@@ -70,12 +79,13 @@ async function fetchWithRetry(url, options = {}) {
         signal: ac.signal,
         redirect: 'follow',
       });
-      if (res.status >= 500) {
+      if (res.status === 429 || res.status >= 500) {
         clearTimeout(timer);
+        await res.body?.cancel().catch(() => {});
         lastErr = new Error(`http_${res.status}`);
         if (attempt < MAX_RETRIES) {
           const backoff = backoffBaseMs * Math.pow(2, attempt - 1);
-          await sleep(backoff);
+          await wait(Math.max(backoff, retryAfterMs(res)));
           continue;
         }
         return { ok: false, status: res.status, attempt, elapsedMs: Date.now() - started, error: lastErr.message };
@@ -92,13 +102,14 @@ async function fetchWithRetry(url, options = {}) {
         contentType: res.headers.get('content-type') || '',
         finalUrl: res.url,
         body: buf,
+        ...(res.ok ? {} : { error: `http_${res.status}` }),
       };
     } catch (err) {
       clearTimeout(timer);
       lastErr = err;
       if (attempt < MAX_RETRIES) {
         const backoff = backoffBaseMs * Math.pow(2, attempt - 1);
-        await sleep(backoff);
+        await wait(backoff);
         continue;
       }
       return { ok: false, status: 0, attempt, elapsedMs: Date.now() - started, error: String(err.message || err) };

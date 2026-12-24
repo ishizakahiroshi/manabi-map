@@ -37,6 +37,7 @@ test('直接起動: 空白と日本語を含むパスに置いても main が動
 let server;
 let baseUrl;
 let stallRequests = 0;
+let busyRequests = 0;
 
 before(async () => {
   server = createServer((req, res) => {
@@ -45,6 +46,16 @@ before(async () => {
       res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': '1000000' });
       res.write(Buffer.alloc(1024));
       return; // 残りの本文を送らずに止まる
+    }
+    if (req.url === '/busy' || (req.url === '/busy-once' && busyRequests++ === 0)) {
+      res.writeHead(429, { 'Retry-After': req.url === '/busy' ? '86400' : '7' });
+      res.end();
+      return;
+    }
+    if (req.url === '/missing') {
+      res.writeHead(404);
+      res.end('none');
+      return;
     }
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('abc');
@@ -63,6 +74,30 @@ test('fetchWithRetry: 本文の受信が止まったら時間切れにしてリ�
   assert.equal(result.ok, false);
   assert.equal(result.attempt, 3);
   assert.equal(stallRequests, 3);
+});
+
+test('fetchWithRetry: 429（混みすぎ）は待ってやり直し、Retry-After の秒数を上限つきで守る', { timeout: 10000 }, async () => {
+  busyRequests = 0;
+  const waits = [];
+  const result = await fetchWithRetry(`${baseUrl}/busy-once`, { timeoutMs: 2000, sleep: async (ms) => waits.push(ms) });
+  assert.equal(result.ok, true);
+  assert.equal(result.attempt, 2);
+  assert.deepEqual(waits, [7000]);
+
+  const capped = [];
+  const refused = await fetchWithRetry(`${baseUrl}/busy`, { timeoutMs: 2000, sleep: async (ms) => capped.push(ms) });
+  assert.equal(refused.ok, false);
+  assert.equal(refused.status, 429);
+  assert.equal(refused.attempt, 3);
+  assert.equal(refused.error, 'http_429');
+  assert.deepEqual(capped, [60000, 60000]);
+});
+
+test('fetchWithRetry: 4xx はやり直さず、失敗の理由を error に入れる', { timeout: 10000 }, async () => {
+  const result = await fetchWithRetry(`${baseUrl}/missing`, { timeoutMs: 2000, sleep: async () => {} });
+  assert.equal(result.ok, false);
+  assert.equal(result.attempt, 1);
+  assert.equal(result.error, 'http_404');
 });
 
 test('fetchWithRetry: 普通の応答は本文まで読んで返す', { timeout: 10000 }, async () => {
