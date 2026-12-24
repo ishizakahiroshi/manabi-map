@@ -1,14 +1,20 @@
 # Manabi Map — Web フロントエンド
 
-Vite + React + TypeScript + Tailwind CSS + Supabase。
+Vite + React + TypeScript + Tailwind CSS。
+
+> `web/src` は高校版の旧版で、公開中の版とは違う（[README](../README.md) の注記）。旧版が使っていた Supabase は削除済みで、ログインとサーバーへの保存は動かない。
 
 ## セットアップ
 
 ```bash
 cd web
-pnpm install
-cp .env.example .env.local   # 実値を記入（Supabase Dashboard → Data API）
+pnpm install --frozen-lockfile
+cp .env.example .env.local
 ```
+
+`.env.local` の 2 つの値が空だと、画面が開かない。つなぐ先はもう無いので、形だけの値を入れる
+（例: `VITE_SUPABASE_URL=http://localhost:1`、`VITE_SUPABASE_ANON_KEY=synthetic`）。
+検査（`pnpm typecheck` / `pnpm lint` / `pnpm test`）だけなら、`.env.local` は要らない。
 
 `.env.local` は gitignored。コミットしないこと。
 
@@ -39,9 +45,11 @@ http://localhost:5173 が開く。スマホ表示確認は DevTools のデバイ
 ```bash
 pnpm typecheck   # tsc --noEmit
 pnpm lint        # oxlint
-pnpm build       # dist/ に成果物
-pnpm preview     # ビルド成果物のローカル確認
+pnpm test        # vitest・静的出力・functions・Python・通学時間
 ```
+
+`pnpm build` は、学校データの snapshot・manifest などの引数が無いと止まる。作り物のデータで組み立てる手順は、
+[README の「合成データでのビルド」](../README.md#合成データでのビルド)にある。
 
 ## 構成
 
@@ -52,9 +60,6 @@ pnpm preview     # ビルド成果物のローカル確認
 - `src/lib/` — Supabase client・ジオコーディング・表示規約（§7.7）
 - `public/legal/` — 利用規約・プライバシーポリシー（Markdown）
 
-## デプロイ（Cloudflare Pages）
+## デプロイ
 
-- Build command: `cd web && pnpm install && pnpm build`
-- Build output directory: `web/dist`
-- 環境変数: `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`
-- SPA ルーティングのため `public/_redirects` で `/* /index.html 200` を配信
+本番は Cloudflare Workers で動き、オーナーが手元から個別に配る。このフォルダを `main` に入れても、本番には出ない。
