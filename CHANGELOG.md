@@ -7,6 +7,7 @@
 ## [Unreleased]
 
 ### Added
+- 総合入口（manabi-map.app）の下に、「LINE で送る」「メールで送る」のリンクを足した。家族や友だちに、サイトの名前とリンクを送れる。スクリプトは使わず、だれが送ったかは記録しない。
 - 通学の到達圏を作る側と地図に表示する側で、同じ地点を同じ時間帯に分類するか、共通のテストデータで確かめるようにした。
 - 時刻表（GTFS）から学校ごとの到達圏と停留所の朝の便数・最終便を事前に計算する経路を `scripts/transit/` に追加した。取得・検証・代表日の選定・計算を TypeScript で行い、道路データ（OpenStreetMap）は使わない（徒歩は直線距離の近似）。入手元は CC BY 4.0 の 4 事業者のバスで、一覧は `scripts/transit/transit-sources.json`。鉄道は当面データなし。
 - 到達圏・便数の月 1 回の自動実行（GitHub Actions `transit-reach.yml`）を追加した。リポの変数 `TRANSIT_MONTHLY_ENABLED` が `true` のときだけ動き、失敗したときは前の世代のままにする。県を足すときは `scripts/transit/prefectures.json` に 1 行足す形にした。
