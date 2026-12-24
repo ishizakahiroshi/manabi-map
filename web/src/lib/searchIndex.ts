@@ -134,6 +134,28 @@ export function createQueryMatcher(query: string): ((haystack: string) => boolea
   return (haystack) => haystack.includes(whole) || terms.every((term) => haystack.includes(term))
 }
 
+/** 県のページで探される側の文字列。withPref は、県名と市区町村名も続けて持つ。 */
+export interface PrefPageHaystack {
+  local: string
+  withPref: string
+}
+
+export function prefPageHaystack(name: string, kana: string | null | undefined, pref: string, city: string): PrefPageHaystack {
+  const local = schoolHaystack(name, kana, city)
+  return { local, withPref: `${local}\n${normalizeForMatch(`${pref}${city}`)}` }
+}
+
+/**
+ * 県のページ用の createQueryMatcher。「前橋市 育英」「群馬 前橋」のような組み合わせも、学校ごとに合わせて調べる。
+ * 県名だけの語（「群馬」）は、県名に当てると全校が出てしまうので、校名と市区町村名だけで調べる。
+ */
+export function createPrefPageMatcher(query: string, pref: string): ((haystack: PrefPageHaystack) => boolean) | null {
+  const matches = createQueryMatcher(query)
+  if (!matches) return null
+  const prefOnly = normalizeForMatch(pref).includes(normalizeForMatch(query))
+  return (haystack) => matches(prefOnly ? haystack.local : haystack.withPref)
+}
+
 /** 市区町村候補（漢字 or 読みの部分一致・前方一致を優先）。 */
 export function matchCities(cities: CityIndexEntry[], query: string, limit: number): CityIndexEntry[] {
   const matches = createQueryMatcher(query)
