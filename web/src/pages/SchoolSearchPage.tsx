@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useApp } from '../contexts/AppContext'
 import { useI18n } from '../contexts/I18nContext'
 import { useGoBack } from '../hooks/useGoBack'
@@ -27,7 +27,10 @@ export function SchoolSearchPage() {
   const { schools, loading, error } = useSchools()
   const [searchParams, setSearchParams] = useSearchParams()
   // The school directory submits a plain GET form. URL state also survives back/forward.
-  const q = (searchParams.get('q') ?? '').slice(0, MAX_QUERY_LENGTH)
+  // ホームから引き継ぐ語は URL に載せない（ホームの検索欄には住所も入るため）。欄を書き換えると URL の側に替わる。
+  const location = useLocation()
+  const carried = (location.state as { q?: unknown } | null)?.q
+  const q = (searchParams.get('q') ?? (typeof carried === 'string' ? carried : '')).slice(0, MAX_QUERY_LENGTH)
   const setQ = (value: string) => {
     setSearchParams((current) => {
       const next = new URLSearchParams(current)

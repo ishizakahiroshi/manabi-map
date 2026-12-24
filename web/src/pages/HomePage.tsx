@@ -318,7 +318,7 @@ export function HomePage() {
           </button>
         ))}
         {q.trim() && (
-          <button className="cand cand-more" onClick={() => navigate(`/search?q=${encodeURIComponent(q.trim())}`)}>
+          <button className="cand cand-more" onClick={() => navigate('/search', { state: { q: q.trim() } })}>
             <span className="cand-icon" aria-hidden="true">🔍</span>
             <span className="cand-body">
               <b>{t('home.moreSchools')}</b>
