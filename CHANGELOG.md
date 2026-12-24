@@ -72,6 +72,7 @@
 - 学校の公式ページから入試の情報を取る道具で、時間切れを本文の受信が終わるまで効かせるようにした。
 - 同じ道具で、429（混みすぎ）も待ってからやり直し、失敗の理由を記録に残すようにした。
 - 総合入口の Worker の検査（`workers/apex-portal/verify.mjs`）を、`pnpm test` と CI で毎回回すようにした。
+- GitHub Actions の部品（checkout・setup-node・gitleaks-action）を、Node.js 24 で動く版へ上げた。廃止された Node.js 20 用の版のままだった。
 
 ### Docs
 - 公開中の「通える時間・朝の便数」を準備中と書いていた `README.md` と `DATA.md`、今は無い接続先と配備の方法を案内していた `web/README.md` を、今の姿に直した。
