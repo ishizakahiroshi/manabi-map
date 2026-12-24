@@ -109,7 +109,12 @@ const replaceOnce = (source, from, to) => {
 }
 let page = replaceOnce(template, '<p class="lead">学校を探す。漢字を学ぶ。かるたで地域を知る。<br>目的に合った入口を選んで、少し先の毎日へ。</p>',
   `<p class="lead">学校を探す。漢字や英単語を学ぶ。<br>目的に合った入口を選んで、少し先の毎日へ。</p>${promises}`)
-page = replaceOnce(page, '    <aside>', `    ${newsSection}\n    <aside>`)
+// 家族や友だちに教える（2026-12-25 本人決定）。このページにはスクリプトを置かないので、押すとすぐ開くリンクだけにする。
+// 送るのは名前とトップの URL だけ。LINE の書き方は https://developers.line.biz/en/docs/line-login/using-line-url-scheme/
+const tellSection = '<section id="tell" class="tell" aria-labelledby="tell-title"><h2 id="tell-title">家族や友だちに教える</h2><p>'
+  + `<a href="https://line.me/R/share?text=${encodeURIComponent(`${values.brand}\n${values.origin}/`)}" target="_blank" rel="noopener noreferrer">LINE で送る</a>`
+  + `<a href="mailto:?subject=${encodeURIComponent(values.brand)}&amp;body=${encodeURIComponent(`${values.origin}/`)}">メールで送る</a></p></section>`
+page = replaceOnce(page, '    <aside>', `    ${newsSection}\n    ${tellSection}\n    <aside>`)
 // 検索結果に出る題と説明（2026-12-10）。「学ぶことも、通う場所も。」だけでは、何ができるサイトかが検索結果から分からない。
 // 共有したときの文（OGP）は今のまま
 page = replaceOnce(page, '<title>{{brand}} | 学ぶことも、通う場所も。</title><meta name="description" content="親子が学ぶことと通う場所を見つける総合入口。">',
@@ -163,7 +168,7 @@ const privacyPage = `<!doctype html><html lang="ja"><head><meta charset="utf-8">
   + `<h1>${values.brand} プライバシーポリシー</h1>`
   + `<p>この文書は、${values.brand}の入口（https://manabi-map.app/）での情報の扱いを書いたものです。入口から開く各サービスでの扱いは、それぞれのサービスのプライバシーポリシーをご覧ください。</p>`
   + '<h2>1. 運営者・連絡先</h2><ul><li>運営者: <a href="https://ishizakahiroshi.com/">ishizakahiroshi</a>（個人による OSS プロジェクト）</li><li>連絡先: <a href="https://high-school.manabi-map.app/legal/privacy/">高校・高専のプライバシーポリシー</a>の「1. 運営者・連絡先」にあるメールアドレス</li></ul>'
-  + '<h2>2. 入口で受け取る情報</h2><p>入口には、ログイン・入力欄・お気に入りなどの機能はありません。氏名・メールアドレスなどの個人情報は受け取りません。Cookie も使いません。</p>'
+  + '<h2>2. 入口で受け取る情報</h2><p>入口には、ログイン・入力欄・お気に入りなどの機能はありません。氏名・メールアドレスなどの個人情報は受け取りません。Cookie も使いません。「LINE で送る」「メールで送る」は、押したときだけ LINE やメールのアプリを開き、このサービスの名前とトップページの URL を渡します。</p>'
   + '<h2>3. アクセス解析</h2><p>訪問の数を知るために、Cloudflare Web Analytics を使っています。Cookie を使わない計測で、ページの表示や読み込みの速さなどが Cloudflare へ送られます。詳しくは <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare のプライバシーポリシー</a>をご覧ください。ほかの解析・広告のスクリプトは読み込みません。</p>'
   + '<h2>4. 配信の記録</h2><p>入口は Cloudflare のサービスで配信しています。配信のため、Cloudflare が IP アドレスなどの通信の情報を扱います。</p>'
   + '<h2>5. 各サービスのプライバシーポリシー</h2><ul>'
@@ -177,7 +182,7 @@ const privacyPage = `<!doctype html><html lang="ja"><head><meta charset="utf-8">
   + '<h2 id="terms">6. 利用規約</h2><p>利用規約はサービスごとにあります。</p><ul>'
   + '<li><a href="https://high-school.manabi-map.app/legal/terms/">高校・高専（Manabi Map）</a></li><li><a href="https://kanji.manabi-map.app/terms">たねもじ</a></li><li><a href="https://english.manabi-map.app/terms">たねワード</a></li>'
   + '<li><a href="https://shakai.manabi-map.app/terms">たねちず</a></li><li><a href="https://math.manabi-map.app/terms">たねさんすう</a></li><li><a href="https://joho.manabi-map.app/terms">たねデジ</a></li><li><a href="https://nihon.manabi-map.app/terms">たねにほん</a></li></ul>'
-  + '<h2>7. 改定</h2><p>2026-11-13 制定。2026-11-14 たねもじ・たねワード・学校入口・地ファクトのポリシーと、各サービスの利用規約へのリンクを追加。2026-11-14 たねちず・たねさんすう・たねデジのポリシーと利用規約へのリンクを追加。2026-11-14 たねにほんのポリシーと利用規約へのリンクを追加。</p>'
+  + '<h2>7. 改定</h2><p>2026-11-13 制定。2026-11-14 たねもじ・たねワード・学校入口・地ファクトのポリシーと、各サービスの利用規約へのリンクを追加。2026-11-14 たねちず・たねさんすう・たねデジのポリシーと利用規約へのリンクを追加。2026-11-14 たねにほんのポリシーと利用規約へのリンクを追加。2026-12-25 「LINE で送る」「メールで送る」の説明を追加。</p>'
   + '<p><a href="/">まなびマップの入口へ</a></p></main></body></html>\n'
 // 共有カード用の画像（X・LINE などのリンクの絵）。scripts/make-og-image.py で作る 1200x630
 const ogImage = (await readFile(resolve(root, 'web/apex-portal/og-image.png'))).toString('base64')
