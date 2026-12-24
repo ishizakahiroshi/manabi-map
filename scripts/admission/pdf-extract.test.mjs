@@ -118,6 +118,29 @@ test('parseSchoolRows: 学校名アンカーがない数値行はquarantineへ�
   assert.equal(quarantine[0].reason, 'name_unresolved')
 })
 
+test('parseSchoolRows: 合計・小計の行の人数を、直前の学校の行にしない', () => {
+  for (const label of ['合計', '合　計', '合    計', '小計', '総計', '総合計', '計', '全日制計', '定時制 計', '合計 1000']) {
+    const text = ['青空高校    240  280  275  240', `${label}    1000  1200  1100  1000`].join('\n')
+    const { rows, quarantine } = parseSchoolRows(text)
+    assert.deepEqual(rows.map((r) => [r.school_name, r.capacity]), [['青空高校', 240]], label)
+    assert.deepEqual(quarantine.map((q) => [q.line, q.reason]), [[2, 'summary_row']], label)
+  }
+})
+
+test('parseSchoolRows: 合計の行のあとの、学校名の無い数値も直前の学校の行にしない', () => {
+  const text = ['青空高校    240  280  275  240', '合計    1000  1200  1100  1000', '          500  600  550  500', '若葉高校    200  210  205  200'].join('\n')
+  const { rows, quarantine } = parseSchoolRows(text)
+  assert.deepEqual(rows.map((r) => [r.school_name, r.capacity]), [['青空高校', 240], ['若葉高校', 200]])
+  assert.deepEqual(quarantine.map((q) => q.line), [2, 3])
+})
+
+test('parseSchoolRows: 学校名と同じ行にある「計」は、その学校の数として読む。「会計」の学科も合計とみなさない', () => {
+  const text = ['青空高校    計    240  280  275  240', '若葉高校    会計    200  210  205  200'].join('\n')
+  const { rows, quarantine } = parseSchoolRows(text)
+  assert.deepEqual(rows.map((r) => r.capacity), [240, 200])
+  assert.deepEqual(quarantine, [])
+})
+
 test('parseSchoolRows: 5数値の行は capacity/applicants/examinees/admitted/ratio に既定マッピングされる', () => {
   const text = [
     '見出し 学校名 学科等名 募集定員',
