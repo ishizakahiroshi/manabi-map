@@ -2,8 +2,9 @@
 
 Builds the same synthetic fixture as the school change queue test (actual
 baseline tables/RLS, registry and queue migrations), then applies the two
-migrations under test. auth.uid()/auth.users are synthetic shims. No real
-Supabase connection. Synthetic ids only.
+migrations under test (and, in one test, the later one that lets the value keep
+one decimal). auth.uid()/auth.users are synthetic shims. No real Supabase
+connection. Synthetic ids only.
 
 Run: python -B test_user_deviation_value_range_postgres.py --postgres-bin <bin> --scratch <NEW dir>
 """
@@ -19,6 +20,8 @@ MIGRATIONS = harness.ROOT / "web/supabase/migrations"
 GUARD = MIGRATIONS / "202611300301_deviation_submissions_value_range.sql"
 CHECK = MIGRATIONS / "202611300302_user_deviation_value_check.sql"
 CONSTRAINT = "user_school_deviations_value_range_check"
+DECIMAL = MIGRATIONS / "202612250101_user_deviation_one_decimal.sql"
+DECIMAL_CONSTRAINT = "user_school_deviations_value_one_decimal_check"
 
 
 class DeviationValueRangeTests(unittest.TestCase):
@@ -81,6 +84,35 @@ class DeviationValueRangeTests(unittest.TestCase):
         self.sql(CHECK.read_text(encoding="utf-8"), fails=CONSTRAINT)
         self.assertEqual(self.constraint_state(), "missing")
         self.assertEqual(self.sql(f"SELECT value FROM public.user_school_deviations WHERE user_id='{U2}';"), "2147483647")
+
+    def test_one_decimal_is_kept_and_existing_integers_read_back_unchanged(self):
+        self.sql(GUARD.read_text(encoding="utf-8"))
+        self.sql(CHECK.read_text(encoding="utf-8"))
+        self.sql(f"SELECT public.save_mine_consent('{S1}',true);", role="authenticated", user=U1)
+        rows = f"SELECT department_id IS NULL, value, note FROM public.user_school_deviations WHERE user_id='{U1}' ORDER BY 1;"
+        fingerprint = f"SELECT public.school_submission_fingerprint('{D1}');"
+        # The consent call above touched updated_at; the migration must not change anything after it.
+        before = (self.sql(rows), self.sql(fingerprint))
+        # Before: the integer column cannot hold what the screen sends (PostgREST casts the JSON text).
+        self.sql("SELECT '58.7'::integer;", fails="invalid input syntax for type integer")
+        for _ in range(2):  # idempotent
+            self.sql(DECIMAL.read_text(encoding="utf-8"))
+            self.assertEqual((self.sql(rows), self.sql(fingerprint)), before)
+        self.assertEqual(self.constraint_state(), "true")
+
+        self.insert(U2, D1, "58.7")
+        self.sql(f"SELECT public.save_mine_consent('{S1}',true);", role="authenticated", user=U2)
+        self.assertEqual(self.sql(f"SELECT to_json(value) FROM public.user_school_deviations "
+                                  f"WHERE user_id='{U2}' AND department_id='{D1}';", role="authenticated", user=U2), "58.7")
+        self.assertEqual(self.submissions(), "2/50/58.7")
+        for value, constraint in (("58.75", DECIMAL_CONSTRAINT), ("80.1", CONSTRAINT), ("19.9", CONSTRAINT)):
+            with self.subTest(value=value):
+                self.insert(U3, D1, value, fails=constraint)
+        # Still admin-only after the function was created again.
+        self.sql(f"SELECT * FROM public.get_school_deviation_submissions('{S1}',1);",
+                 role="authenticated", user=U1, fails="admin")
+        self.sql(f"SELECT * FROM public.get_school_deviation_submissions('{S1}',1);",
+                 role="anon", fails="permission denied")
 
 
 def main():

@@ -608,12 +608,13 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
 
   const handleMineValue = async (departmentId: string, raw: string) => {
     if (requireLogin()) return
-    const v = raw === '' ? null : parseInt(raw, 10)
-    if (v != null && (Number.isNaN(v) || v < 20 || v > 80)) {
+    const typed = raw === '' ? null : Number(raw)
+    if (typed != null && (Number.isNaN(typed) || typed < 20 || typed > 80)) {
       toast(t('detail.adminValueInvalid'))
       return
     }
-    // 記録は整数。小数を入れたときは、保存する値を欄にも出して食い違わせない
+    // 記録は小数第 1 位まで（模試の結果の桁）。丸めたときは、保存する値を欄にも出して食い違わせない
+    const v = typed == null ? null : Math.round(typed * 10) / 10
     if (v != null && String(v) !== raw) {
       setMineDeptDraft((prev) => ({ ...prev, [departmentId]: String(v) }))
     }
@@ -1248,6 +1249,9 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
                 <input
                   className="val"
                   type="number"
+                  inputMode="decimal"
+                  // 小数を受け付ける。0.1 にすると矢印の増減まで 0.1 刻みになるので any（矢印は今までどおり 1 ずつ）
+                  step="any"
                   min={20}
                   max={80}
                   placeholder={t('common.dash')}

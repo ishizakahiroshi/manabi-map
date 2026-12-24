@@ -291,12 +291,39 @@ describe('詳細シートの「自分の記録」の偏差値', () => {
     }
   })
 
-  it('小数は整数で保存し、欄にも保存した値を出す', async () => {
+  it('小数第 1 位までをそのまま残す', async () => {
     await openSheet('', withDepartment)
     await enter('58.7')
-    expect(userData.saveMineValue).toHaveBeenCalledWith(SCHOOL_ID, 'synthetic-department', 58)
-    expect(input().props.value).toBe('58')
+    expect(userData.saveMineValue).toHaveBeenCalledWith(SCHOOL_ID, 'synthetic-department', 58.7)
+    expect(input().props.value).toBe('58.7')
     expect(mocks.app.toast).not.toHaveBeenCalled()
+  })
+
+  it('小数第 2 位から下は四捨五入し、欄にも保存した値を出す', async () => {
+    await openSheet('', withDepartment)
+    await enter('58.76')
+    expect(userData.saveMineValue).toHaveBeenCalledWith(SCHOOL_ID, 'synthetic-department', 58.8)
+    expect(input().props.value).toBe('58.8')
+  })
+
+  it('範囲をわずかに外れた小数は、丸めて入れずに知らせる', async () => {
+    for (const value of ['80.04', '19.96']) {
+      mocks.app.toast.mockReset()
+      await openSheet('', withDepartment)
+      await enter(value)
+      expect(userData.saveMineValue).not.toHaveBeenCalled()
+      expect(mocks.app.toast).toHaveBeenCalledWith('detail.adminValueInvalid')
+    }
+  })
+
+  it('前に整数で保存した値は、そのまま読めて書き直さない', async () => {
+    await openSheet('', withDepartment, {
+      mine: { [SCHOOL_ID]: { depts: { 'synthetic-department': 58 }, note: '', visibility: 'private' } },
+    })
+    expect(input().props.value).toBe('58')
+    ;(input().props.onBlur as () => void)()
+    await flush()
+    expect(userData.saveMineValue).not.toHaveBeenCalled()
   })
 })
 
