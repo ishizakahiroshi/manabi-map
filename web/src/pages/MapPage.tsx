@@ -32,6 +32,8 @@ import { departmentUiGroups } from '../lib/school-filter'
 import { OSM_ATTRIBUTION_HTML, OSM_TILE_URL, PROTOMAPS_ATTRIBUTION_HTML } from '../lib/attribution'
 import { createQueryMatcher, schoolHaystack } from '../lib/searchIndex'
 import { loadLocalHome, useApp } from '../contexts/AppContext'
+import { useEscapeKey } from '../hooks/useEscapeKey'
+import { useFocusTrap } from '../hooks/useFocusTrap'
 import { useSchools } from '../hooks/useSchools'
 import type { useUserData } from '../hooks/useUserData'
 import { SchoolDetailSheet } from '../components/SchoolDetailSheet'
@@ -358,6 +360,14 @@ export function MapPage({ userData }: Props) {
   const [query, setQuery] = useState('')
   const searchInputRef = useRef<HTMLInputElement | null>(null)
   const [filterSheetOpen, setFilterSheetOpen] = useState(false)
+  const filterSheetRef = useRef<HTMLDivElement | null>(null)
+  const filterButtonRef = useRef<HTMLButtonElement | null>(null)
+  const closeFilterSheet = () => {
+    setFilterSheetOpen(false)
+    filterButtonRef.current?.focus()
+  }
+  useFocusTrap(filterSheetRef, filterSheetOpen)
+  useEscapeKey(closeFilterSheet, filterSheetOpen)
 
   const matchesQuery = useMemo(() => createQueryMatcher(query), [query])
 
@@ -736,6 +746,7 @@ export function MapPage({ userData }: Props) {
           {t('map.integratedOnly')}
         </button>
         <button
+          ref={filterButtonRef}
           type="button"
           className="chip drop mobile-only filters-btn"
           aria-label={filterSheetOpen ? t('map.filtersClose') : t('map.filtersOpen')}
@@ -755,16 +766,16 @@ export function MapPage({ userData }: Props) {
         <>
           <div
             className="filter-sheet-scrim"
-            onClick={() => setFilterSheetOpen(false)}
+            onClick={closeFilterSheet}
             aria-hidden="true"
           />
-          <div className="filter-sheet" role="dialog" aria-label={t('map.filters')}>
+          <div ref={filterSheetRef} className="filter-sheet" role="dialog" aria-modal="true" aria-label={t('map.filters')}>
             <div className="filter-sheet-head">
               <div className="filter-sheet-title">{t('map.filters')}</div>
               <button
                 type="button"
                 className="icon-btn"
-                onClick={() => setFilterSheetOpen(false)}
+                onClick={closeFilterSheet}
                 aria-label={t('map.filtersClose')}
               >
                 ×
@@ -820,7 +831,7 @@ export function MapPage({ userData }: Props) {
               <button
                 type="button"
                 className="cta filter-sheet-apply"
-                onClick={() => setFilterSheetOpen(false)}
+                onClick={closeFilterSheet}
               >
                 {t('map.filtersApply')}
               </button>
