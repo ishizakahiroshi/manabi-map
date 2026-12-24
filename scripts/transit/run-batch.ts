@@ -48,7 +48,7 @@ import {
   type SchoolInput,
 } from "./build-reach.ts";
 import { buildSchoolStops, loadStops } from "./build-school-stops.ts";
-import { USER_AGENT, loadSourcesFor, run as fetchRun, type Source } from "./fetch-sources.ts";
+import { fetchBytes, loadSourcesFor, run as fetchRun, type Source } from "./fetch-sources.ts";
 import { findPrefecture, loadRegistry, type Registry } from "./prefectures.ts";
 import { encodeReachGrid } from "./reach-grid-encode.ts";
 import { LAT_STEP_MICRO, LNG_STEP_MICRO, decodeReachGrid } from "./reach-grid.ts";
@@ -115,6 +115,7 @@ export interface BatchOptions {
   registry?: Registry;
   sources?: Source[];
   fetchFn?: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
   validate?: Omit<Parameters<typeof buildReport>[1], "today">;
   failIds?: string[];
   now?: () => Date;
@@ -269,7 +270,7 @@ function readMark(path: string): Mark | null {
 
 const iso = (d: string | null) => (d === null ? null : `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`);
 
-async function loadSchoolsInput(o: BatchOptions, workDir: string, fetchFn: typeof fetch) {
+async function loadSchoolsInput(o: BatchOptions, workDir: string, fetchFn: typeof fetch, log: (line: string) => void) {
   let raw: Buffer;
   let source: { kind: "file" | "url"; location: string };
   if (o.schoolsFile) {
@@ -278,9 +279,7 @@ async function loadSchoolsInput(o: BatchOptions, workDir: string, fetchFn: typeo
   } else {
     const url = o.schoolsUrl ?? `${SCHOOLS_API_BASE}/${o.prefecture}.json`;
     // 応答が返らないまま月次の実行が止まり続けないよう、60 秒で打ち切って失敗にする（前の世代のまま残る）
-    const res = await fetchFn(url, { headers: { "User-Agent": USER_AGENT }, redirect: "follow", signal: AbortSignal.timeout(60_000) });
-    if (!res.ok) throw new Error(`学校の一覧の取得に失敗: HTTP ${res.status}（${url}）`);
-    raw = Buffer.from(await res.arrayBuffer());
+    raw = await fetchBytes(url, `学校の一覧の取得に失敗（${url}）`, 60_000, { fetch: fetchFn, log, sleep: o.sleep });
     if (raw.length === 0 || raw.length > MAX_SCHOOLS_BYTES) throw new Error(`学校の一覧の大きさが想定外: ${raw.length} bytes`);
     source = { kind: "url", location: url };
   }
@@ -314,7 +313,7 @@ export async function runBatch(o: BatchOptions): Promise<BatchResult> {
   // 1. 取得
   let t = performance.now();
   if (o.fetchFeeds) {
-    await fetchRun(o.sources ?? loadSourcesFor(o.prefecture, registry()), { apply: true, out: input }, { fetch: fetchFn, now, log });
+    await fetchRun(o.sources ?? loadSourcesFor(o.prefecture, registry()), { apply: true, out: input }, { fetch: fetchFn, now, log, sleep: o.sleep });
   }
   lap("fetch", t);
   const fetchManifestPath = join(input, "run-manifest.json");
@@ -347,7 +346,7 @@ export async function runBatch(o: BatchOptions): Promise<BatchResult> {
 
   // 3. 学校の一覧
   t = performance.now();
-  const loaded = await loadSchoolsInput(o, workDir, fetchFn);
+  const loaded = await loadSchoolsInput(o, workDir, fetchFn, log);
   let schools = loaded.schools;
   if (o.only && o.only.length > 0) {
     schools = o.only.map((id) => {

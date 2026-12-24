@@ -33,12 +33,14 @@ describe("fetch-sources", () => {
   let dir: string;
   let calls: { url: string; ua: string }[];
   let logs: string[];
+  let waits: number[];
   let deps: Deps;
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "fetch-sources-"));
     calls = [];
     logs = [];
+    waits = [];
     deps = {
       fetch: (async (url: string, init?: RequestInit) => {
         calls.push({ url, ua: (init?.headers as Record<string, string>)["User-Agent"] });
@@ -46,6 +48,7 @@ describe("fetch-sources", () => {
       }) as typeof fetch,
       now: () => new Date("2026-12-05T01:02:03Z"),
       log: (l) => logs.push(l),
+      sleep: async (ms) => { waits.push(ms); },
     };
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
@@ -94,6 +97,32 @@ describe("fetch-sources", () => {
     await assert.rejects(run([mk("a", true), mk("b", true)], { apply: true, out: dir }, deps));
     const m = JSON.parse(readFileSync(join(dir, "run-manifest.json"), "utf8")) as Manifest;
     assert.deepEqual(m.entries.map((e) => e.id), ["a"]);
+  });
+
+  it("一時的な失敗（503・通信エラー）は間を空けてやり直し、残りの入手元まで取り切る", async () => {
+    let n = 0;
+    deps.fetch = (async () => {
+      n++;
+      if (n === 2) return new Response("busy", { status: 503 });
+      if (n === 3) throw new TypeError("fetch failed");
+      return new Response("ok");
+    }) as typeof fetch;
+    const m = await run([mk("a", true), mk("b", true), mk("c", true)], { apply: true, out: dir }, deps);
+    assert.deepEqual(m.entries.map((e) => e.id), ["a", "b", "c"]);
+    assert.equal(n, 5);
+    assert.deepEqual(waits, [5000, 20000]);
+    assert.ok(logs.some((l) => l.includes("b: HTTP 503")));
+  });
+
+  it("3 回とも失敗したら止める。4xx はやり直さない", async () => {
+    let n = 0;
+    deps.fetch = (async () => { n++; return new Response("busy", { status: 503 }); }) as typeof fetch;
+    await assert.rejects(run([mk("a", true)], { apply: true, out: dir }, deps), /a: HTTP 503/);
+    assert.equal(n, 3);
+    n = 0;
+    deps.fetch = (async () => { n++; return new Response("none", { status: 404 }); }) as typeof fetch;
+    await assert.rejects(run([mk("a", true)], { apply: true, out: dir }, deps), /a: HTTP 404/);
+    assert.equal(n, 1);
   });
 
   it("既定の出力先は .cache/transit/<日付>/、既定は dry-run", () => {
