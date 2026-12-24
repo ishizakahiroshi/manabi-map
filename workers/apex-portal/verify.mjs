@@ -37,6 +37,14 @@ assert.ok(html.includes('<nav aria-label="ページ内"><a href="#school">学校
   assert.ok(area.includes('<li><b>群馬県</b><span class="pref-kinds"><a data-kind="primary" href="https://school.manabi-map.app/primary/pref/gunma/" aria-label="群馬県の小学校">小学校</a>'))
   assert.ok(html.includes('.pref-kinds a[data-kind="primary"]{--k-button:#efc5c3;'), '都道府県の節の学校の種類に色が無い')
 }
+// 家族や友だちに教える（2026-12-25）: 送るのは名前とトップの URL だけ。SNS へ投稿するリンクは置かない
+{
+  const tell = html.slice(html.indexOf('<section id="tell"'), html.indexOf('</section>', html.indexOf('<section id="tell"')))
+  assert.deepEqual([...tell.matchAll(/href="([^"]+)"/g)].map((m) => decodeURIComponent(m[1].replaceAll('&amp;', '&'))), [
+    'https://line.me/R/share?text=まなびマップ\nhttps://manabi-map.app/', 'mailto:?subject=まなびマップ&body=https://manabi-map.app/',
+  ])
+  assert.doesNotMatch(html, /https:\/\/(?:x|twitter|www\.instagram|www\.tiktok|www\.facebook)\.com/)
+}
 // 教材のカードから、一覧・表のページへ直接行ける（2026-12-10）
 for (const url of ['https://kanji.manabi-map.app/grade-3/okurigana', 'https://english.manabi-map.app/words', 'https://shakai.manabi-map.app/list/symbols', 'https://math.manabi-map.app/table/kuku', 'https://joho.manabi-map.app/romaji', 'https://nihon.manabi-map.app/list']) {
   assert.ok(html.includes(`<li><a href="${url}">`), `教材のページへの入口が無い: ${url}`)

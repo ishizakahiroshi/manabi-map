@@ -149,3 +149,7 @@ h2{font-size:23px}
 #learn>h2{font-size:24px}
 nav a{padding:0 14px}
 }
+.tell{margin-top:44px}
+.tell h2{font-size:24px}
+.tell p{display:flex;flex-wrap:wrap;gap:10px;margin:0}
+.tell a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;min-width:150px;padding:6px 18px;border:2px solid currentColor;border-radius:12px;background:var(--card);color:inherit;font-weight:700;text-decoration:none}
