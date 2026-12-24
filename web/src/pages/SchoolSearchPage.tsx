@@ -27,11 +27,20 @@ export function SchoolSearchPage() {
   const { schools, loading, error } = useSchools()
   const [searchParams, setSearchParams] = useSearchParams()
   // The school directory submits a plain GET form. URL state also survives back/forward.
-  // ホームから引き継ぐ語は URL に載せない（ホームの検索欄には住所も入るため）。欄を書き換えると URL の側に替わる。
+  // ホームから引き継ぐ語は URL に載せない（ホームの検索欄には住所も入るため）。引き継いだあとに書き換えた語も同じ。
   const location = useLocation()
   const carried = (location.state as { q?: unknown } | null)?.q
-  const q = (searchParams.get('q') ?? (typeof carried === 'string' ? carried : '')).slice(0, MAX_QUERY_LENGTH)
+  const urlQuery = searchParams.get('q')
+  const keepOutOfUrl = urlQuery === null && typeof carried === 'string'
+  const q = (urlQuery ?? (typeof carried === 'string' ? carried : '')).slice(0, MAX_QUERY_LENGTH)
   const setQ = (value: string) => {
+    if (keepOutOfUrl) {
+      navigate(
+        { pathname: location.pathname, search: location.search },
+        { replace: true, state: { ...location.state, q: value.slice(0, MAX_QUERY_LENGTH) } },
+      )
+      return
+    }
     setSearchParams((current) => {
       const next = new URLSearchParams(current)
       if (value) next.set('q', value.slice(0, MAX_QUERY_LENGTH))
