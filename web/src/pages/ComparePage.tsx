@@ -131,7 +131,8 @@ export function ComparePage({ userData }: Props) {
                           <h3>{shortSchoolName(s.name, s)}</h3>
                           <div className="cc-sub">
                             {fmt.displayCode(s)} ・ {fmt.ownFull(s)} / {fmt.genFull(s.gender_type)} ・{' '}
-                            <span className="cc-stars">{'★'.repeat(pri) || '☆'}</span>
+                            <span className="cc-stars" aria-hidden="true">{'★'.repeat(pri) || '☆'}</span>
+                            {pri > 0 && <span className="sr-only">{t('detail.priorityN', { n: pri })}</span>}
                           </div>
                         </div>
 

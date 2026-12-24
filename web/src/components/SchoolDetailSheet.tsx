@@ -609,7 +609,14 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
   const handleMineValue = async (departmentId: string, raw: string) => {
     if (requireLogin()) return
     const v = raw === '' ? null : parseInt(raw, 10)
-    if (v != null && (Number.isNaN(v) || v < 20 || v > 80)) return
+    if (v != null && (Number.isNaN(v) || v < 20 || v > 80)) {
+      toast(t('detail.adminValueInvalid'))
+      return
+    }
+    // 記録は整数。小数を入れたときは、保存する値を欄にも出して食い違わせない
+    if (v != null && String(v) !== raw) {
+      setMineDeptDraft((prev) => ({ ...prev, [departmentId]: String(v) }))
+    }
     // 既存値と同じなら DB 書込しない（無駄書込防止）
     const current = mineRec?.depts[departmentId] ?? null
     if (v === current) return
@@ -974,12 +981,13 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
 
         <div className="detail-actions">
           <span className="pri-label">{t('detail.priority')}</span>
-          <div className="stars" role="radiogroup" aria-label={t('detail.priority')}>
+          <div className="stars" role="group" aria-label={t('detail.priority')}>
             {[1, 2, 3, 4, 5].map((n) => (
               <button
                 key={n}
                 className={(fav?.priority ?? 0) >= n ? 'on' : ''}
                 onClick={() => void handlePri(n)}
+                aria-pressed={fav?.priority === n}
                 aria-label={t('detail.priorityN', { n })}
               >
                 ★

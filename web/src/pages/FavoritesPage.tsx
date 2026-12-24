@@ -113,6 +113,7 @@ export function FavoritesPage({ userData }: Props) {
                 <div className="fav-card-main saved-school-unavailable">
                   <span className="rank">{t('favorites.rank', { n: i + 1 })}</span>
                   <span className="stars-inline" aria-hidden="true">{stars}</span>
+                  {pri > 0 && <span className="sr-only">{t('detail.priorityN', { n: pri })}</span>}
                   <span className="fav-card-title">{t('savedSchool.unavailable')}</span>
                   <SavedSchoolReference id={id} loading={schoolsLoading} error={schoolsError} />
                   <span className="memo saved-school-content">{[notes[id]?.note, notes[id]?.commute_note].filter(Boolean).join('\n') || t('common.noMemo')}</span>
@@ -132,6 +133,7 @@ export function FavoritesPage({ userData }: Props) {
               <button type="button" className="fav-card-main" onClick={() => setDetail(s)}>
                 <span className="rank">{t('favorites.rank', { n: i + 1 })}</span>
                 <span className="stars-inline" aria-hidden="true">{stars}</span>
+                {pri > 0 && <span className="sr-only">{t('detail.priorityN', { n: pri })}</span>}
                 <span className="fav-card-title">
                   {schoolName}（{fmt.displayCode(s)}：{fmt.devLabel(s)}）
                 </span>
