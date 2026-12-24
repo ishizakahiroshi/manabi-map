@@ -183,6 +183,32 @@ test('get_reach: 対象外の県・存在しない学校', async () => {
   assert.equal((await call({ prefecture: 'testland', school_id: 'nope' })).structuredContent.error.code, 'not_found')
 })
 
+test('get_reach: search_schools の record_key でも、到達圏の索引の id でも引ける（2 つの uuid が違う学校も）', async () => {
+  const same = '00000000-0000-4000-8000-000000000001'
+  const id = '00000000-0000-4000-8000-000000000002'
+  const otherKey = 'school-00000000-0000-4000-8000-00000000000a'
+  const idx = indexDoc()
+  idx.schools = [same, id].map((uuid) => ({ ...idx.schools[0], id: uuid, file: `${uuid}.bin` }))
+  installFetch(standard({
+    [`${ORIGIN}/api/v1/schools/testland.json`]: {
+      schools: [
+        { id: same, record_key: `school-${same}`, name: '合成第一高等学校' },
+        { id, record_key: otherKey, name: '合成第二高等学校' },
+      ],
+    },
+    [`${ORIGIN}/transit/reach/testland/reach-index.json`]: idx,
+    [`${ORIGIN}/transit/reach/testland/${same}.bin`]: BIN,
+    [`${ORIGIN}/transit/reach/testland/${id}.bin`]: BIN,
+  }))
+  for (const [school_id, expected] of [[`school-${same}`, same], [same, same], [otherKey, id], [id, id]]) {
+    const r = await call({ prefecture: 'testland', school_id })
+    assert.equal(r.isError, undefined, school_id)
+    assert.equal(r.structuredContent.result.school_id, expected)
+  }
+  const missing = await call({ prefecture: 'testland', school_id: 'school-00000000-0000-4000-8000-0000000000ff' })
+  assert.equal(missing.structuredContent.error.code, 'not_found')
+})
+
 test('get_reach: 索引や .bin が配られていない・通信失敗は reach_unavailable', async () => {
   installFetch({ [`${ORIGIN}/api/v1/dataset.json`]: DATASET })
   assert.equal((await call(ok)).structuredContent.error.code, 'reach_unavailable')
