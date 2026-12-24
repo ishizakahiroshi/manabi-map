@@ -346,6 +346,20 @@ describe("run-batch", () => {
     assert.equal(calls, 2);
   });
 
+  it("有効期間が 30 日以内に終わる時刻表は、止めずに目立つ警告で知らせる", async () => {
+    const soon = json(join(input, "run-manifest.json")).entries[0].id;
+    const run = async (today: string, annotate: boolean) => {
+      const lines: string[] = [];
+      await runBatch(opts(fresh(), { today, annotate, log: (l) => lines.push(l) }));
+      return lines.filter((l) => l.includes("有効期間が 30 日以内に終わる"));
+    };
+    assert.deepEqual(await run("20300101", true), []);
+    const [line, ...rest] = await run("20301202", true);
+    assert.deepEqual(rest, []);
+    assert.ok(line.startsWith(`::warning::${soon}: `), line);
+    assert.ok((await run("20301202", false))[0].startsWith("警告: "));
+  });
+
   it("時刻表の検証で error なら計算に進まない", async () => {
     const bad = join(root, `gtfs-bad-${n++}`);
     const files = fixtureFiles();

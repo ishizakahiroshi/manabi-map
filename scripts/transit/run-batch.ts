@@ -116,6 +116,8 @@ export interface BatchOptions {
   sources?: Source[];
   fetchFn?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
+  /** 警告を GitHub Actions の注釈（::warning::）で出すか。省くと Actions の中だけ出す */
+  annotate?: boolean;
   validate?: Omit<Parameters<typeof buildReport>[1], "today">;
   failIds?: string[];
   now?: () => Date;
@@ -341,6 +343,12 @@ export async function runBatch(o: BatchOptions): Promise<BatchResult> {
   const repDate = rep.date;
   lap("validate", t);
   log(`検証: ${report.feeds.length} フィード・error なし・代表日 ${repDate}（${rep.weekday}）`);
+  // 期限が切れた時刻表が 1 つでもあると、その回から更新が止まる。切れる前の回で、実行の画面の上に出る形で知らせる
+  const notice = (o.annotate ?? process.env.GITHUB_ACTIONS === "true") ? "::warning::" : "警告: ";
+  for (const f of report.feeds) {
+    const soon = f.warnings.find((w) => w.code === "expiring_soon");
+    if (soon) log(`${notice}${f.id}: ${soon.message}。期限が切れると月次の更新が止まるので、新しい時刻表が出ているか確かめる`);
+  }
   // 内閣府の一覧と突き合わせていない年の祝日を使ったときは 1 行だけ警告する（止めはしない。直し方は jp-holidays.ts の HOLIDAYS_CONFIRMED_THROUGH）
   if (rep.holidayWarning) log(rep.holidayWarning);
 
