@@ -136,6 +136,8 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
   /** 手入力の最新値。保存の往復の間に書き足された欄を、保存成功時に見分けるために使う。 */
   const typedRef = useRef<NoteTexts>({ memo: '', commute: '', mineNote: '' })
   const [saving, setSaving] = useState(false)
+  /** メモを保存できなかった学校と利用者。保存できるか閉じるまで、保存ボタンの上に知らせを残す。 */
+  const [noteSaveFailedFor, setNoteSaveFailedFor] = useState<string | null>(null)
   const [adminUserId, setAdminUserId] = useState<string | null>(null)
   const [adminDraft, setAdminDraft] = useState<Record<string, string>>({})
   const [adminReceipt, setAdminReceipt] = useState<SchoolRequestReceipt | null>(null)
@@ -214,6 +216,7 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
     // 近隣校リンク等でシート内から別の学校へ切り替わったとき、本文を先頭へ戻す
     sheetRef.current?.querySelector('.body')?.scrollTo({ top: 0 })
     dirtyRef.current = { memo: false, commute: false, mineNote: false, depts: false }
+    setNoteSaveFailedFor(null)
     setNeighborsExpanded(false)
     const n = notes[schoolId]
     setMemo(n?.note ?? '')
@@ -580,14 +583,19 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
     }
   }
 
+  const noteSaveKey = `${sessionUserId}:${school.id}`
+
   const handleSave = async () => {
     if (requireLogin()) return
+    setNoteSaveFailedFor(null)
     // userData 未到着のうちに空欄保存すると既存メモを上書きしてしまう
     if (userDataLoading || userDataLoadError) {
       toast(t(userDataLoadError ? 'common.dataLoadFailed' : 'common.loading'))
+      setNoteSaveFailedFor(noteSaveKey)
       return
     }
     setSaving(true)
+    let saved = false
     const sent: NoteTexts = { memo, commute: commuteNote, mineNote }
     try {
       const noteStatus = await saveNote(school.id, memo, commuteNote)
@@ -598,11 +606,13 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
       }
       // 保存中に書き足した欄は dirty のまま残す（あとの再 hydrate で送った値へ戻さない）
       dirtyRef.current = dirtyAfterNoteSave(dirtyRef.current, sent, typedRef.current)
+      saved = true
       toast(t('detail.saveDone'))
     } catch {
-      toast(t('detail.saveFail'))
+      // 知らせは finally でシートの中に出す（帯だと、読み終わる前に消えることがある）
     } finally {
       setSaving(false)
+      if (!saved) setNoteSaveFailedFor(noteSaveKey)
     }
   }
 
@@ -1431,6 +1441,9 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
           />
         </div>
 
+        {noteSaveFailedFor === noteSaveKey && (
+          <p className="save-error" role="alert">{t('detail.noteSaveFail')}</p>
+        )}
         <button className="save-btn" onClick={() => void handleSave()} disabled={saving}>
           {saving ? t('common.saving') : t('common.save')}
         </button>

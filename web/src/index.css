@@ -737,6 +737,7 @@ body {
   box-shadow: 3px 3px 0 var(--ink);
 }
 .save-btn:disabled { opacity: 0.6; cursor: default; }
+.save-error { margin: 10px 0 0; color: var(--bad); font-size: 0.9rem; font-weight: 700; line-height: 1.5; }
 
 /* --- お気に入り一覧 --- */
 .favs-content { padding: 12px 14px calc(24px + var(--tabbar-h)); display: flex; flex-direction: column; gap: 12px; }

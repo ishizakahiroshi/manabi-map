@@ -265,6 +265,72 @@ describe('詳細シートのメモの保存', () => {
   })
 })
 
+describe('メモを保存できなかったときの知らせ', () => {
+  const warning = () => find(mocks.harness.tree(), (node) => node.props.role === 'alert' && node.props.className === 'save-error')?.props.children
+  const typeAndSave = async () => {
+    typeInto('detail.memoAria', '合成の書いたメモ')
+    await flush()
+    clickSave()
+    await flush()
+  }
+
+  it('保存に失敗したら、シートの中に残る文で知らせ、保存できたら消す', async () => {
+    await openSheet('')
+    expect(warning()).toBeUndefined()
+    userData = { ...userData, saveNote: vi.fn(async () => { throw new Error('synthetic failure') }) }
+    mocks.harness.rerender()
+    await flush()
+    await typeAndSave()
+    expect(warning()).toBe('detail.noteSaveFail')
+    // 消えてしまう帯では出さない（同じことを 2 度知らせない）
+    expect(mocks.app.toast).not.toHaveBeenCalled()
+
+    // 書き足しても残る。書いた文字も残る
+    typeInto('detail.memoAria', '合成の書いたメモと追記')
+    await flush()
+    expect(warning()).toBe('detail.noteSaveFail')
+    expect(valueOf('detail.memoAria')).toBe('合成の書いたメモと追記')
+
+    userData = { ...userData, saveNote: vi.fn(async () => 'success') }
+    mocks.harness.rerender()
+    await flush()
+    clickSave()
+    await flush()
+    expect(mocks.app.toast).toHaveBeenCalledWith('detail.saveDone')
+    expect(warning()).toBeUndefined()
+  })
+
+  it('保存が止められたとき・記録を読み込めていないときも、保存できていないことを残して知らせる', async () => {
+    await openSheet('', school, { saveNote: vi.fn(async () => 'blocked') })
+    await typeAndSave()
+    expect(warning()).toBe('detail.noteSaveFail')
+
+    await openSheet('', school, { loadError: true })
+    await typeAndSave()
+    expect(userData.saveNote).not.toHaveBeenCalled()
+    expect(mocks.app.toast).toHaveBeenCalledWith('common.dataLoadFailed')
+    expect(warning()).toBe('detail.noteSaveFail')
+  })
+
+  it('別の学校へ移ったあとに失敗が返っても、移った先には出さない', async () => {
+    let shown = school
+    let reject: ((error: Error) => void) | null = null
+    userData = { ...makeUserData({}), saveNote: vi.fn(() => new Promise<string>((_, fail) => { reject = fail })) }
+    mocks.harness.mount(() => {
+      const element = SchoolDetailSheet({ school: shown, onClose: vi.fn(), userData: userData as never, extras: extras as never }) as unknown as Element
+      return (element.type as (props: unknown) => unknown)(element.props)
+    })
+    await flush()
+    await typeAndSave()
+    shown = { ...school, id: 'synthetic-school-2' } as School
+    mocks.harness.rerender()
+    await flush()
+    reject!(new Error('synthetic failure'))
+    await flush()
+    expect(warning()).toBeUndefined()
+  })
+})
+
 describe('詳細シートの「自分の記録」の偏差値', () => {
   const withDepartment = {
     ...school, departments: [{ id: 'synthetic-department', name: '合成学科', deviation: null }],

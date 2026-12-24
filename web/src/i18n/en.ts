@@ -555,6 +555,7 @@ export const en: MessageTree = {
     favAdded: 'Added to your list',
     favRemoved: 'Removed from favorites',
     saveFail: 'Save failed. Check your connection.',
+    noteSaveFail: 'Your notes were not saved. If you close now, what you wrote will be lost. Check your connection and press “Save” again.',
     saveDone: 'Saved',
     saveFailShort: 'Save failed',
     adminTitle: 'Admin: submit a deviation correction',
