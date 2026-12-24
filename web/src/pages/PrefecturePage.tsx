@@ -11,7 +11,7 @@ import {
   loadPrefIndex,
   type PrefListSchool,
 } from '../lib/prefIndex'
-import { normalizeForMatch } from '../lib/searchIndex'
+import { createQueryMatcher, normalizeForMatch, schoolHaystack } from '../lib/searchIndex'
 import { prefectureBySlug } from '../lib/prefecture'
 import { useFormat } from '../hooks/useFormat'
 import { trackEvent } from '../lib/analytics'
@@ -237,7 +237,7 @@ export function PrefecturePage({ userData }: Props) {
   const haystackById = useMemo(() => {
     const map = new Map<string, string>()
     for (const school of prefSchools) {
-      map.set(school.id, normalizeForMatch(`${school.name}${school.name_kana ?? ''}`))
+      map.set(school.id, schoolHaystack(school.name, school.name_kana))
     }
     return map
   }, [prefSchools])
@@ -353,11 +353,11 @@ export function PrefecturePage({ userData }: Props) {
   const shownCount = prefSchools.filter(chips.matches).length
 
   // 校名しぼりこみ。見出し（市区町村名）にも当てるので「文京」で文京区の 25 校がまとめて出る。
-  const query = normalizeForMatch(q.trim())
-  const queryActive = query.length > 0
+  const matchesQuery = createQueryMatcher(q)
+  const queryActive = matchesQuery !== null
   const visibleGroups = groups
     .map((g) => {
-      const cityHit = queryActive && normalizeForMatch(g.label).includes(query)
+      const cityHit = matchesQuery?.(normalizeForMatch(g.label)) ?? false
       return {
         label: g.label,
         hasPage: g.hasPage,
@@ -365,7 +365,7 @@ export function PrefecturePage({ userData }: Props) {
         schools: g.schools.filter(
           (s) =>
             chips.matches(s) &&
-            (!queryActive || cityHit || (haystackById.get(s.id) ?? '').includes(query)),
+            (!matchesQuery || cityHit || matchesQuery(haystackById.get(s.id) ?? '')),
         ),
       }
     })

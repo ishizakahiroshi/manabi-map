@@ -5,17 +5,11 @@ import { useI18n } from '../contexts/I18nContext'
 import { useGoBack } from '../hooks/useGoBack'
 import { useSchools } from '../hooks/useSchools'
 import { trackEvent } from '../lib/analytics'
+import { createQueryMatcher, schoolHaystack } from '../lib/searchIndex'
 import type { School } from '../types/school'
 
 const MAX_RESULTS = 50
 const MAX_QUERY_LENGTH = 120
-
-function normalize(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60))
-    .replace(/\s+/g, '')
-}
 
 function topDeviation(school: School): number | null {
   let best: number | null = null
@@ -43,16 +37,16 @@ export function SchoolSearchPage() {
     }, { replace: true })
   }
 
+  const haystackById = useMemo(
+    () => new Map(schools.map((s) => [s.id, schoolHaystack(s.name, s.name_kana, `${s.prefecture}${s.city ?? ''}`)])),
+    [schools],
+  )
+
   const results = useMemo(() => {
-    const query = normalize(q.trim())
-    if (query.length < 1) return []
-    return schools
-      .filter((s) => {
-        const hay = normalize(`${s.name} ${s.name_kana ?? ''} ${s.prefecture} ${s.city ?? ''}`)
-        return hay.includes(query)
-      })
-      .slice(0, MAX_RESULTS)
-  }, [schools, q])
+    const matches = createQueryMatcher(q)
+    if (!matches) return []
+    return schools.filter((s) => matches(haystackById.get(s.id) ?? '')).slice(0, MAX_RESULTS)
+  }, [schools, haystackById, q])
 
   const openSchool = (school: School) => {
     trackEvent('search', { source: 'school_name' })

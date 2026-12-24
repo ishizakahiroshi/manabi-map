@@ -30,17 +30,12 @@ import {
 } from '../lib/mapView'
 import { departmentUiGroups } from '../lib/school-filter'
 import { OSM_ATTRIBUTION_HTML, OSM_TILE_URL, PROTOMAPS_ATTRIBUTION_HTML } from '../lib/attribution'
+import { createQueryMatcher, schoolHaystack } from '../lib/searchIndex'
 import { loadLocalHome, useApp } from '../contexts/AppContext'
 import { useSchools } from '../hooks/useSchools'
 import type { useUserData } from '../hooks/useUserData'
 import { SchoolDetailSheet } from '../components/SchoolDetailSheet'
 
-function normalizeQuery(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60))
-    .replace(/\s+/g, '')
-}
 const ALL_BANDS = [70, 60, 50, 40, 30] as const
 const UNRATED = -1 as const
 // 学科フィルタ 10 分類（course_type_master.ui_group / types/school.ts DeptUiGroup と一致）
@@ -364,7 +359,20 @@ export function MapPage({ userData }: Props) {
   const searchInputRef = useRef<HTMLInputElement | null>(null)
   const [filterSheetOpen, setFilterSheetOpen] = useState(false)
 
-  const normalizedQuery = useMemo(() => normalizeQuery(query.trim()), [query])
+  const matchesQuery = useMemo(() => createQueryMatcher(query), [query])
+
+  // フリーワードで探される側（学校名 / かな / 学科名 / 都道府県 / 市区町村 / 住所）。
+  // 地図を動かすたびに全校ぶんの正規化を走らせないよう、検索中だけ、学校データごとに 1 回作る。
+  const searching = matchesQuery !== null
+  const haystackById = useMemo(() => {
+    const map = new Map<string, string>()
+    if (!searching) return map
+    for (const s of schools) {
+      const deptNames = s.departments.map((d) => d.name).join('')
+      map.set(s.id, schoolHaystack(s.name, s.name_kana, `${deptNames}${s.prefecture}${s.city ?? ''}${s.address}`))
+    }
+    return map
+  }, [schools, searching])
 
   // 最新年度の一次募集区分は学校データが変わらない限り不変なので、フィルタ評価のたびに再計算しない
   const ratioBands = useMemo(() => {
@@ -379,15 +387,7 @@ export function MapPage({ userData }: Props) {
       const top = topDev(s)
       // 志望校は表示範囲フィルタを無視して常時表示（§7.6.3）
       const passBounds = isFav || !mapBounds || mapBounds.contains([s.latitude, s.longitude])
-      // フリーワード（学校名 / かな / 学科名 / 都道府県 / 市区町村 / 住所）
-      let passQuery = true
-      if (normalizedQuery.length >= 1) {
-        const deptNames = s.departments.map((d) => d.name).join(' ')
-        const hay = normalizeQuery(
-          `${s.name} ${s.name_kana ?? ''} ${deptNames} ${s.prefecture} ${s.city ?? ''} ${s.address}`,
-        )
-        passQuery = hay.includes(normalizedQuery)
-      }
+      const passQuery = !matchesQuery || matchesQuery(haystackById.get(s.id) ?? '')
       // 偏差値未測定校は sentinel UNRATED として明示的にフィルタ制御可能
       const passBand = top == null ? filters.bands.has(UNRATED) : filters.bands.has(band(top))
       const passRatio = filters.ratios.has(ratioBands.get(s.id) ?? 'unknown')
@@ -401,7 +401,7 @@ export function MapPage({ userData }: Props) {
       const passDept = groups.some((g) => filters.depts.has(g))
       return passBounds && passBand && passRatio && passOwn && passGen && passType && passCourseTime && passDept && passInt && passQuery
     })
-  }, [schools, favorites, mapBounds, filters, normalizedQuery, ratioBands])
+  }, [schools, favorites, mapBounds, filters, matchesQuery, haystackById, ratioBands])
 
   const toggleSet = (key: 'bands' | 'ratios' | 'own' | 'gen' | 'types' | 'courseTimes' | 'depts', value: never) => {
     setFilters((f) => {
