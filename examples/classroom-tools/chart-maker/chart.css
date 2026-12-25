@@ -1,0 +1,14 @@
+table { width: 100%; border-collapse: collapse; }
+caption { text-align: left; font-weight: 600; padding: .5rem 0; }
+th, td { padding: .35rem; text-align: left; border-bottom: 1px solid #d3dfdb; overflow-wrap: anywhere; }
+.editor { margin: .5rem 0; table-layout: fixed; }
+.editor th:last-child { width: 4.3em; }
+.editor input, select { width: 100%; min-width: 0; }
+.editor button { width: 100%; }
+svg { display: block; margin: .75rem auto; width: 100%; max-width: 620px; height: auto; }
+svg text { fill: #173a37; font: 12px sans-serif; }
+.sheet { padding: 1rem; }
+.sheet h2 { margin: 0; }
+.sheet th:first-child { width: 3em; }
+.swatch { display: inline-block; width: .7em; height: .7em; border: 1px solid #555; margin-right: .25em; print-color-adjust: exact; }
+@media print { svg, tr { break-inside: avoid; } .sheet { padding: 0; } }

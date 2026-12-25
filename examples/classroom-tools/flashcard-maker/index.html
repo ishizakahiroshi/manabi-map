@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>暗記カードメーカー | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="../json-file.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>暗記カードメーカー</h1><p>表と裏に覚えたいことを入力します。カードをめくって練習したり、表裏の一覧を印刷したりできます。</p></header>
+<form id="editor" class="no-print">
+ <div class="fields">
+  <label class="wide">編集するカード<select id="pick"></select></label>
+  <label>表（300文字まで）<textarea required maxlength="300" rows="3" id="front"></textarea></label>
+  <label>裏（300文字まで）<textarea required maxlength="300" rows="3" id="back"></textarea></label>
+ </div>
+ <div class="actions"><button type="submit">カードを保存</button><button type="button" id="remove">選んだカードを削除</button></div>
+</form>
+<section class="practice no-print" aria-label="カードの練習">
+ <h2>カードの練習</h2><p id="position"></p><div id="current" aria-live="polite"></div>
+ <div class="actions"><button id="flip">裏を見る</button><button id="next">次のカード</button><button id="shuffle">順番を混ぜる</button><button id="ordered">入力順に戻す</button></div>
+</section>
+<section class="no-print file-panel" aria-label="保存と印刷">
+  <p>このページを閉じると入力は消えます。続きはJSONに保存してください。</p>
+  <div class="actions"><button type="button" id="export">JSONに保存</button><button type="button" id="print">印刷 / PDF</button></div>
+  <label>保存したJSONを開く（今の内容を置き換えます）<input type="file" id="import" accept=".json,application/json"></label>
+  <p id="status" role="status"></p>
+</section>
+<section id="preview" class="sheet roster" aria-label="印刷プレビュー"></section>
+</main></body></html>

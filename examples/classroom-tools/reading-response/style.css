@@ -1,0 +1,7 @@
+.response { overflow-wrap: anywhere; }
+.response dl { margin: .8rem 0 0; }
+.response dl div { padding: .65rem 0; border-top: 1px solid #a7b8ae; break-inside: avoid; }
+.response dt { font-weight: bold; }
+.response dd { margin: .25rem 0 0; min-height: 3em; white-space: pre-wrap; }
+.response .blank { color: #52625b; font-size: .92em; }
+.fields input, .fields textarea { min-width: 0; width: 100%; }

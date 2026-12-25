@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>出典メモ | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+  <script defer src="../form.js"></script>
+</head>
+<body data-tool="source-notes"><main>
+<header class="no-print">
+  <a href="../index.html">教室の道具</a>
+  <h1>出典メモ</h1>
+  <p>調べものに使った資料と、そこから引用した文を自分のメモと分けて記録できます。URLの中に利用者名やパスワードを含めないでください。</p>
+</header>
+<form class="no-print">
+  <div id="sources"></div>
+  <button id="add" type="button">資料を追加</button>
+  <template id="source-template"><fieldset>
+    <legend></legend>
+    <div class="fields">
+      <label class="wide">資料名<input name="title" required maxlength="200"></label>
+      <label>著者（不明なら空欄）<input name="author" maxlength="200"></label>
+      <label>公開日（不明なら空欄）<input name="published" type="date" min="0001-01-01" max="9999-12-31"></label>
+      <label>閲覧日<input name="accessed" type="date" required min="0001-01-01" max="9999-12-31"></label>
+      <label class="wide">URL（任意）<input name="url" type="url" maxlength="1500" placeholder="https://example.org/"></label>
+      <label>引用した文（任意）<textarea name="quote" maxlength="1000" rows="3"></textarea></label>
+      <label>自分のメモ（任意）<textarea name="note" maxlength="1000" rows="3"></textarea></label>
+    </div>
+    <button type="button" class="remove">この資料を外す</button>
+  </fieldset></template>
+  <div class="actions"><button type="submit">作成</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+  <p id="status" role="status"></p>
+</form>
+<div id="preview" role="region" aria-label="印刷プレビュー"></div>
+</main></body></html>

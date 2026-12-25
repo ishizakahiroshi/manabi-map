@@ -1,0 +1,16 @@
+.fields input,.fields select { min-width:0; width:100%; }
+#assumption { font-size:.94rem; }
+.physics-sheet { padding:clamp(.8rem,3vw,1.6rem); }
+.physics-sheet h2 { margin:0; }
+.physics-sheet dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr)); gap:.7rem; }
+.physics-sheet dl div { padding:.5rem; border-left:3px solid #17655b; background:#f1f6f2; }
+.physics-sheet dt { font-size:.9rem; }
+.physics-sheet dd { font-size:1.2rem; font-weight:650; margin:0; overflow-wrap:anywhere; }
+.physics-sheet table { width:100%; border-collapse:collapse; }
+.physics-sheet caption { text-align:left; font-weight:bold; }
+.physics-sheet th,.physics-sheet td { text-align:left; padding:.35rem; border-bottom:1px solid #afbfb7; overflow-wrap:anywhere; }
+.physics-sheet figure { margin:.5rem 0; }
+.physics-sheet svg { display:block; width:100%; max-width:40rem; height:auto; margin:auto; }
+.physics-sheet svg text { font:13px sans-serif; fill:#234039; }
+.physics-sheet p { overflow-wrap:anywhere; }
+@media print { .physics-sheet { padding:0; } .physics-sheet figure,.physics-sheet tr,.physics-sheet dl { break-inside:avoid; } .physics-sheet h3 { break-after:avoid; } }

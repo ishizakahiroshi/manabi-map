@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ja"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>測定データ表 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../planning.css">
+  <script defer src="../planning.js"></script><script defer src="research-data-table.js"></script><script defer src="../form.js"></script>
+</head><body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>測定データ表</h1><p>同じ条件で測った値を並べ、測定数・欠測数・平均を確認します。</p></header>
+<form class="no-print"><div class="fields">
+<label>測定項目・条件<input id="quantity" type="text" value="窓辺の芽の長さ" maxlength="100" required></label>
+<label>単位<input id="unit" type="text" value="mm" maxlength="20" required></label>
+<label class="wide">測定値（1行に1回分、空行または「欠測」は欠測）<textarea id="values" rows="4" required maxlength="10000">0
+欠測
+10</textarea></label>
+
+</div><div class="actions"><button type="submit">作成</button><button type="reset">初期値に戻す</button><button id="print" type="button">印刷 / PDF</button><button id="csv" type="button">CSVを保存</button></div>
+<p id="status" role="status"></p></form><div id="preview" role="region" aria-label="印刷プレビュー"></div>
+</main></body></html>

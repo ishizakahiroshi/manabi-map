@@ -1,0 +1,9 @@
+.file-panel { margin: 1rem 0; }
+.file-panel label { margin-top: .7rem; }
+.file-panel input, .fields select, .fields input, .fields textarea { width: 100%; min-width: 0; }
+.fields .tick input { width: auto; }
+#preview { overflow-wrap: anywhere; }
+.entry { border-top: 1px solid #acbdb4; padding: .4rem 0; }
+.entry p { margin: .3em 0; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 2.6em; }
+.entry h3 { break-after: avoid; color: #285f52; }
+@media print { .entry h3 { color: #172622; } }

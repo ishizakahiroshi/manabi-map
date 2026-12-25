@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>週間時間割 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <link rel="stylesheet" href="timetable.css">
+  <script defer src="timetable.js"></script>
+</head>
+<body>
+<main>
+  <header class="no-print"><a href="../index.html">教室の道具</a><h1>週間時間割</h1>
+    <p>曜日を選んで教科や活動を入力すると、下の時間割に反映されます。空欄は印刷後に書き込めます。</p></header>
+  <form class="no-print">
+    <div class="fields">
+      <label>表示する曜日<select id="days"><option value="5">月〜金</option><option value="6">月〜土</option><option value="7">月〜日</option></select></label>
+      <label>1日の時限数<select id="periods"></select></label>
+      <label>編集する曜日<select id="day"></select></label>
+    </div>
+    <fieldset><legend id="day-label"></legend><div id="lessons" class="fields"></div></fieldset>
+    <div class="actions"><button id="print" type="button">印刷 / PDF</button><button id="export" type="button">JSONを保存</button><button type="reset">初期値に戻す</button></div>
+  </form>
+  <section class="sheet schedule"><h2>週間時間割</h2><table aria-label="週間時間割"><thead></thead><tbody></tbody></table></section>
+</main></body></html>

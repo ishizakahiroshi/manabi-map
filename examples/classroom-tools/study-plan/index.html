@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ja"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>学習計画表 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../planning.css">
+  <script defer src="../planning.js"></script><script defer src="study-plan.js"></script><script defer src="../form.js"></script>
+</head><body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>学習計画表</h1><p>科目ごとの目標時間を、休みを除いた学習日に割り当てます。</p></header>
+<form class="no-print"><div class="fields">
+<label>最初の学習日<input id="start" type="date" value=""  required></label>
+<label>最後の学習日<input id="end" type="date" value=""  required></label>
+<label>1日の上限（分）<input id="limit" type="number" value="40" min="1" max="1440" required></label>
+<label class="wide">科目と目標分数（1行に「科目 分数」）<textarea id="subjects" rows="4" required maxlength="10000">国語 50
+算数 30</textarea></label>
+<label class="wide">休む日（任意・1行に YYYY-MM-DD）<textarea id="holidays" rows="4"  maxlength="10000"></textarea></label>
+
+</div><div class="actions"><button type="submit">作成</button><button type="reset">初期値に戻す</button><button id="print" type="button">印刷 / PDF</button></div>
+<p id="status" role="status"></p></form><div id="preview" role="region" aria-label="印刷プレビュー"></div>
+</main></body></html>

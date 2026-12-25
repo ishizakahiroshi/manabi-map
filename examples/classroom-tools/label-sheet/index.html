@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>番号札・ラベル | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <script defer src="../paper.js"></script>
+  <script defer src="../form.js"></script>
+</head>
+<body data-tool="label-sheet">
+<main>
+  <header class="no-print"><a href="../index.html">教室の道具</a><h1>番号札・ラベル</h1><p>開始番号と終了番号を指定すると、左上から順に並ぶ切り取り用の番号札を作れます。</p></header>
+  <form class="no-print">
+    <div class="fields"><label>開始番号<input id="first" type="number" required min="0" max="100000" value="1"></label>
+      <label>終了番号（最大200枚）<input id="last" type="number" required min="0" max="100000" value="11"></label>
+      <label>1ページの行数<input id="rows" type="number" required min="1" max="10" value="5"></label>
+      <label>列数<input id="cols" type="number" required min="1" max="4" value="2"></label>
+      <label class="wide">番号の前につける文字（任意・最大40文字）<input id="prefix" maxlength="40" placeholder="例：図書係"></label></div>
+    <div class="actions"><button type="submit">作成</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+    <p id="status" role="status"></p>
+  </form>
+  <div id="preview" aria-label="印刷プレビュー" role="region"></div>
+</main>
+</body>
+</html>

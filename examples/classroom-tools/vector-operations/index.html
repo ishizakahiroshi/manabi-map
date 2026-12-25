@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ベクトルの計算 | 教室の道具</title>
+<link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../math-wave.css">
+<script defer src="../math-wave.js"></script><script defer src="app.js"></script>
+</head><body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>ベクトルの計算</h1><p>2本の矢印の成分を変えて、和・差・実数倍・内積の関係を調べます。</p></header>
+<form class="no-print"><div class="fields"><label>a の x<input type="number" id="ax" value="1" min="-20" max="20" step="0.1" required></label><label>a の y<input type="number" id="ay" value="2" min="-20" max="20" step="0.1" required></label><label>b の x<input type="number" id="bx" value="3" min="-20" max="20" step="0.1" required></label><label>b の y<input type="number" id="by" value="4" min="-20" max="20" step="0.1" required></label><label>実数倍 k<input type="number" id="k" value="2" min="-20" max="20" step="0.1" required></label><label>図に表示する計算<select id="op"><option value="sum">和 a + b</option><option value="difference">差 a − b</option><option value="multiple">実数倍 k a</option></select></label></div>
+<div class="actions"><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div><p id="status" role="status"></p></form>
+<section class="sheet lab" id="preview" aria-label="実験結果"><h2>ベクトルの計算</h2><div id="output"></div></section>
+</main></body></html>

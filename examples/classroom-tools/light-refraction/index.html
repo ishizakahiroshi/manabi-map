@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ja"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>光の反射・屈折 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../physics-wave.css">
+  <script defer src="../physics-wave.js"></script><script defer src="model.js"></script><script defer src="../form.js"></script>
+</head><body><main>
+  <header class="no-print"><a href="../index.html">教室の道具</a><h1>光の反射・屈折</h1><p>法線から測った入射角と2つの媒質の屈折率を変え、反射・屈折・全反射の境界を調べます。</p></header>
+  <form class="no-print">
+    <div class="fields"><label>入射角（°、法線から）<input id="incident" type="number" required min="0" max="90" step="any" value="30"></label>
+      <label>入射側の屈折率<input id="n1" type="number" required min="1" max="4" step="any" value="1"></label>
+      <label>透過側の屈折率<input id="n2" type="number" required min="1" max="4" step="any" value="1.5"></label></div>
+    <p id="assumption">一様な媒質の平らな境界を考えます。屈折率は一定とし、色の違いや光の強さは扱いません。</p>
+    <div class="actions"><button type="submit">計算する</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+    <p id="status" role="status"></p>
+  </form>
+  <div id="preview" role="region" aria-label="計算結果"></div>
+</main></body></html>

@@ -1,0 +1,14 @@
+textarea { width: 100%; }
+.counter-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+#status { margin: .6rem 0; }
+.sheet { padding: 1rem; }
+.sheet h2 { margin: 0 0 .5rem; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; border-bottom: 1px solid #c3d2ca; padding: .45rem .25rem; }
+th[scope=row] { overflow-wrap: anywhere; }
+td { font-variant-numeric: tabular-nums; }
+.adjust { display: flex; flex-wrap: wrap; gap: .25rem; }
+.adjust button { padding: .3rem .45rem; min-width: 2.6rem; }
+tfoot { font-weight: bold; }
+@media (max-width: 420px) { .sheet { padding: .65rem; } }
+@media print { tr { break-inside: avoid; } .sheet { padding: 0; } }

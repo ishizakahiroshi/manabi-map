@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>当番ローテーション | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <script defer src="../rosters.js"></script>
+  <script defer src="../form.js"></script>
+</head>
+<body data-tool="duty-rotation">
+<main>
+  <header class="no-print"><a href="../index.html">教室の道具</a><h1>当番ローテーション</h1><p>参加者を名簿順に割り当てます。最後の人まで進むと先頭に戻ります。</p></header>
+  <form class="no-print">
+    <div class="fields"><label class="wide">参加者（1行に1人、最大120人）<textarea id="names" required rows="5" maxlength="6000">1
+2
+3
+4
+5
+6
+7</textarea></label>
+      <label>1回の担当人数<input id="size" type="number" required min="1" max="120" value="2"></label>
+      <label>回数<input id="rounds" type="number" required min="1" max="100" value="4"></label>
+      <label>最初に担当する人（名簿の行番号）<input id="start" type="number" required min="1" max="120" value="1"></label></div>
+    <div class="actions"><button type="submit">作成</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+    <p id="status" role="status"></p>
+  </form>
+  <div id="preview" aria-label="印刷プレビュー" role="region"></div>
+</main>
+</body>
+</html>

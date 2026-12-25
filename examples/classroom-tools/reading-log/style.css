@@ -1,0 +1,9 @@
+.file-panel { margin: 1rem 0; }
+.file-panel label { margin-top: .7rem; }
+.file-panel input, .fields select, .fields input, .fields textarea { width: 100%; min-width: 0; }
+.fields .tick input { width: auto; }
+#preview { overflow-wrap: anywhere; }
+.tick { display: block; }
+#range h2 { margin-top: 0; }
+.reading-entry { border-top: 1px solid #b7c8bf; padding: .5rem 0; break-inside: avoid; }
+.reading-entry p { margin: .2rem 0; white-space: pre-wrap; }

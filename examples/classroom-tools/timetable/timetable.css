@@ -1,0 +1,15 @@
+fieldset { margin: 1rem 0 0; border: 1px solid #bdcfc7; border-radius: .4rem; min-inline-size: 0; }
+fieldset .fields { grid-template-columns: repeat(auto-fit, minmax(min(100%,9rem),1fr)); }
+input { width: 100%; }
+.schedule { padding: .7rem; }
+.schedule h2 { margin: 0 0 .4rem; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+th, td { border: 1px solid #809189; text-align: center; overflow-wrap: anywhere; padding: .3rem .1rem; }
+thead th, tbody th { background: #eef4ee; }
+@media (max-width: 480px) { table { font-size: .78rem; } .schedule { padding: .35rem; } }
+@media print {
+  .schedule { padding: 0; }
+  table { font-size: 9pt; }
+  tr { break-inside: avoid; }
+  th, td { height: 11mm; padding: 1mm; line-height: 1.25; }
+}

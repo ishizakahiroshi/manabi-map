@@ -1,0 +1,23 @@
+.coords { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap: .65rem; }
+.coords fieldset { min-width: 0; margin: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .35rem; border: 1px solid #b8c9c0; border-radius: .4rem; }
+.coords legend { font-weight: 700; }
+.coords input { min-width: 0; width: 100%; }
+#preview h2 { font-size: 1.15rem; }
+#plot { width: min(100%,29rem); display: block; margin: auto; user-select: none; }
+#plot .gridline { stroke: #c8d5cf; stroke-width: .5; }
+#plot .axis { stroke: #56695e; stroke-width: 1; }
+#plot .tick { font-size: 8px; fill: #33483d; }
+#plot .axis-name, #plot .vertex text, #plot .mid-label { font-weight: bold; font-size: 11px; }
+#plot .vertex { touch-action: none; cursor: grab; fill: #164f80; }
+#plot .hit { fill: transparent; }
+#plot .dot { stroke: white; stroke-width: 1; }
+#plot .shape { stroke: #176858; stroke-width: 1.7; fill: #59aa831e; }
+#plot .mid { fill: #a54d15; }
+#results { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap: .4rem; }
+#results div { border-top: 1px solid #ced9d1; padding: .4rem .2rem; }
+#results dt { color: #45594e; }
+#results dd { font-size: 1.05rem; font-weight: 700; margin: 0; }
+@media print {
+  #plot { width: 116mm; max-width: 100%; }
+  #results { grid-template-columns: repeat(3,1fr); }
+}

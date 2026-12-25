@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ja"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>歯車の回転比 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../physics-wave.css">
+  <script defer src="../physics-wave.js"></script><script defer src="model.js"></script><script defer src="../form.js"></script>
+</head><body><main>
+  <header class="no-print"><a href="../index.html">教室の道具</a><h1>歯車の回転比</h1><p>かみ合う歯車の歯数と入力側の回転数を変え、もう一方の速さと向きを調べます。</p></header>
+  <form class="no-print">
+    <div class="fields"><label>入力側の歯数<input id="driver" type="number" required min="6" max="200" step="1" value="20"></label>
+      <label>出力側の歯数<input id="driven" type="number" required min="6" max="200" step="1" value="40"></label>
+      <label>入力側の回転数（rpm）<input id="rpm" type="number" required min="-10000" max="10000" step="any" value="100"></label></div>
+    <p id="assumption">外歯車2枚が滑らずに直接かみ合う模型です。入力・出力とも同じ側から見て時計回りを正にします。</p>
+    <div class="actions"><button type="submit">計算する</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+    <p id="status" role="status"></p>
+  </form>
+  <div id="preview" role="region" aria-label="計算結果"></div>
+</main></body></html>

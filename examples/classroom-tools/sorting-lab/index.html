@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ja"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>並べ替えの手順 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../digital-lab.css">
+  <script defer src="../digital-lab.js"></script><script defer src="lab.js"></script>
+</head><body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>並べ替えの手順</h1><p>隣り合う値や最小の値に注目し、比較と交換の様子を一手ずつ確認します。</p></header>
+<form class="no-print"><div class="fields"><label class="wide">数列（整数40個まで）<input id="values" value="3 1 2 1 -1" maxlength="400"></label><label>整列法<select id="kind"><option value="bubble">バブルソート</option><option value="selection">選択ソート</option><option value="insertion">挿入ソート</option></select></label></div>
+<div class="actions"><button type="submit">実行</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+<p id="status" role="status"></p></form>
+<article class="sheet roster lab" aria-label="実験結果"><h2>並べ替えの手順</h2><div id="result"></div></article>
+</main></body></html>

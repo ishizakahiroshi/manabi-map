@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ja"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2進数のスイッチ | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../digital-lab.css">
+  <script defer src="../digital-lab.js"></script><script defer src="lab.js"></script>
+</head><body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>2進数のスイッチ</h1><p>スイッチを押して、点灯した桁の重みを足してみましょう。10進数からスイッチの組み合わせも探せます。</p></header>
+<form class="no-print"><div class="fields"><label>10進数（0〜255）<input type="number" id="decimal" min="0" max="255" step="1" required value="129"></label><div class="wide"><span>ビット（大きい桁から）</span><div id="bits" class="action-grid"></div></div></div>
+<div class="actions"><button type="submit">実行</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+<p id="status" role="status"></p></form>
+<article class="sheet roster lab" aria-label="実験結果"><h2>2進数のスイッチ</h2><div id="result"></div></article>
+</main></body></html>

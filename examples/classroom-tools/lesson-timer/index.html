@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>授業タイマー | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>授業タイマー</h1><p>活動と時間を順に入れると、時間ごとに次の活動へ切り替わります。時間は秒で指定します。</p></header>
+<section id="preview" class="sheet roster" aria-label="授業の進行">
+  <p id="phase" role="status">開始前</p><h2 id="current">授業の進行</h2>
+  <output id="remaining" aria-label="残り時間" aria-live="off">00:00</output><p id="next"></p>
+</section>
+<form class="no-print">
+  <div class="actions"><button type="submit" id="run">開始</button><button type="button" id="skip" disabled>次の活動へ</button><button type="button" id="stop" disabled>終了して設定に戻る</button></div>
+  <fieldset id="settings"><legend>活動の順番</legend><div id="activities"></div><button type="button" id="add">活動を追加</button></fieldset>
+  <label class="sound"><input type="checkbox" id="sound">切り替え時に音を鳴らす</label>
+  <button type="reset">初期値に戻す</button>
+  <p id="status" role="status"></p>
+</form>
+</main></body>
+</html>

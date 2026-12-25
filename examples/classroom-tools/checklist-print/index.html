@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>チェックリスト | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <link rel="stylesheet" href="checklist.css">
+  <script src="checklist.js" defer></script>
+</head>
+<body><main>
+  <header class="no-print">
+    <a href="../index.html">教室の道具</a>
+    <h1>チェックリスト</h1>
+    <p>持ち物や作業を並べ、終わった項目にチェックできます。印刷するときは、チェックを残すか空欄にするかを選べます。</p>
+  </header>
+  <form class="no-print">
+    <div class="fields">
+      <label class="wide">表題<input type="text" id="title" value="明日の持ち物" maxlength="80" required></label>
+      <label class="wide">追加する項目（1行に1件、空行は省略）
+        <textarea id="new-items" rows="3" placeholder="例：筆箱&#10;連絡帳"></textarea>
+      </label>
+    </div>
+    <div class="actions">
+      <button type="submit">項目を追加</button>
+      <button type="reset">初期値に戻す</button>
+    </div>
+    <label class="print-option"><input type="checkbox" id="print-marks" checked>チェック状態を印刷する</label>
+    <button type="button" id="print">印刷 / PDF</button>
+    <p id="status" role="status"></p>
+  </form>
+  <section id="preview" class="sheet roster" aria-label="チェックリストの見本">
+    <h2 id="sheet-title"></h2>
+    <p id="counts" class="no-print"></p>
+    <ul id="items"></ul>
+  </section>
+</main></body>
+</html>

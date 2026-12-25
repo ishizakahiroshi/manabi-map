@@ -1,0 +1,12 @@
+{
+  "name": "manabi-map-classroom-tools",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "tools.manabi-map.app", "custom_domain": true }],
+  "assets": {
+    "directory": "../../examples/classroom-tools",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  }
+}
