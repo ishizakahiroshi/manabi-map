@@ -255,7 +255,8 @@ describe("run-monthly", () => {
     assert.equal(reachClassAtLatLng(grid, oldSchool.lat, oldSchool.lon), 30);
 
     // 外した事業者と期限を、警告で 1 行知らせる
-    const warns = own.filter((l) => l.startsWith("警告: ") && l.includes("old"));
+    // GitHub Actions の中では、同じ警告が注釈（::warning::）の形で出る
+    const warns = own.filter((l) => /^(?:警告: |::warning::)/.test(l) && l.includes("old"));
     assert.equal(warns.length, 1, own.join("\n"));
     assert.match(warns[0], /20291231/);
     assert.match(warns[0], /外して/);
