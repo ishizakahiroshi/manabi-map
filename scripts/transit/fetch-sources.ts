@@ -3,7 +3,7 @@
 //         node scripts/transit/fetch-sources.ts --dry-run        （同上）
 //         node scripts/transit/fetch-sources.ts [--prefecture gunma] --apply [--out <dir>]
 // --apply のときだけ取得し、<out>/<id>.zip と <out>/run-manifest.json を書く。
-// 同じ out（既定は日付つき）に取得済みの入手元は取り直さない（1日1回以下）。APIキーは使わない。
+// 同じ out（既定は日付つき）に取得済みの入手元は取り直さない（1日1回以下。一時的な失敗のときだけ 3 回まで試す）。APIキーは使わない。
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
@@ -84,6 +84,38 @@ export interface Deps {
   fetch: typeof fetch;
   now: () => Date;
   log: (line: string) => void;
+  /** 待ち時間の差し替え（テスト用） */
+  sleep?: (ms: number) => Promise<void>;
+}
+
+/** やり直す前の待ち時間。最初の 1 回とあわせて 3 回まで試す */
+const RETRY_WAITS_MS: readonly number[] = [5_000, 20_000];
+
+/**
+ * URL の中身を取る。5xx・429・通信エラー・時間切れは一時的な失敗とみなして、間を空けて 3 回まで試す
+ * （月 1 回の実行なので、配布元の数秒の不調でその月の更新を飛ばさないため）。ほかの 4xx はすぐ失敗にする。
+ */
+export async function fetchBytes(url: string, label: string, timeoutMs: number, deps: Pick<Deps, "fetch" | "log" | "sleep">): Promise<Buffer> {
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
+  for (let attempt = 0; ; attempt++) {
+    let error: Error;
+    let retryable = true;
+    try {
+      const res = await deps.fetch(url, {
+        headers: { "User-Agent": USER_AGENT },
+        redirect: "follow",
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (res.ok) return Buffer.from(await res.arrayBuffer());
+      error = new Error(`${label}: HTTP ${res.status}`);
+      retryable = res.status >= 500 || res.status === 429;
+    } catch (e) {
+      error = new Error(`${label}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    if (!retryable || attempt >= RETRY_WAITS_MS.length) throw error;
+    deps.log(`retry  ${error.message}（${RETRY_WAITS_MS[attempt] / 1000} 秒後にやり直す）`);
+    await sleep(RETRY_WAITS_MS[attempt]);
+  }
 }
 
 export function loadSources(path: string = SOURCES_PATH): Source[] {
@@ -139,12 +171,7 @@ export async function run(sources: Source[], opts: Options, deps: Deps): Promise
       deps.log(`keep   ${s.id}: 取得済みのため取り直さない`);
       continue;
     }
-    const res = await deps.fetch(s.url, {
-      headers: { "User-Agent": USER_AGENT },
-      redirect: "follow",
-    });
-    if (!res.ok) throw new Error(`${s.id}: HTTP ${res.status}`);
-    const buf = Buffer.from(await res.arrayBuffer());
+    const buf = await fetchBytes(s.url, s.id, 120_000, deps);
     if (buf.length === 0) throw new Error(`${s.id}: 空の応答`);
     if (buf.length > MAX_BYTES) throw new Error(`${s.id}: 大きすぎます (${buf.length} bytes)`);
     const file = `${s.id}.zip`;

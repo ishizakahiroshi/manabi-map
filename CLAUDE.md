@@ -8,7 +8,7 @@
 
 - Manabi Map は、親子で学校を探し、地図・お気に入り・家族メモを使う進路検討サービス。
 - 本番の各入口（総合入口・高校版・学校入口）は Cloudflare Workers で動き、手元からオーナーの承認ごとに配る。ログインとサーバーの DB は持たず、記録は利用者の端末にだけ保存する。Supabase は削除済み（2026-10-29）で、旧ログインと一緒に再開しない。公開の説明は [`README.md`](README.md) を読む。
-- `web/src`・`functions`・`web/supabase` は高校版の旧版の写し（README の注記のとおり）。そこにあるログイン・Supabase の作りを、今の作業の前提にしない（Supabase は削除済み）。
+- `web/src`・`functions`・`web/supabase` は高校版の旧版の写し（README の注記のとおり）。そこにあるログイン・Supabase の作りを、今の作業の前提にしない（Supabase は削除済み）。ここの画面や文言を変えても、公開中の高校版には出ない。公開中の画面を変える依頼なら、着手前にオーナーへ確かめる。
 - 最新版は `git tag --sort=-v:refname | head -1` と [`web/package.json`](web/package.json) を正本とする。CLAUDE.md に版番号や校数を固定値で書かない。
 - コードは AGPL-3.0-or-later、公開データは CC BY-SA 4.0。全国版のデータ範囲と出典は [`DATA.md`](DATA.md) を読む。
 

@@ -335,7 +335,29 @@ describe("run-batch", () => {
 
   it("学校の一覧の取得に失敗したら止める", async () => {
     const fetchFn = (async () => new Response("no", { status: 503 })) as typeof fetch;
-    await assert.rejects(runBatch(opts(fresh(), { schoolsFile: undefined, fetchFn })), /HTTP 503/);
+    await assert.rejects(runBatch(opts(fresh(), { schoolsFile: undefined, fetchFn, sleep: async () => {} })), /HTTP 503/);
+  });
+
+  it("学校の一覧の取得が 1 回だけ失敗しても、やり直して続ける", async () => {
+    let calls = 0;
+    const fetchFn = (async () => (++calls === 1 ? new Response("no", { status: 503 }) : new Response(schoolsJson(), { status: 200 }))) as typeof fetch;
+    const r = await runBatch(opts(fresh(), { schoolsFile: undefined, fetchFn, sleep: async () => {} }));
+    assert.equal(r.status, "complete");
+    assert.equal(calls, 2);
+  });
+
+  it("有効期間が 30 日以内に終わる時刻表は、止めずに目立つ警告で知らせる", async () => {
+    const soon = json(join(input, "run-manifest.json")).entries[0].id;
+    const run = async (today: string, annotate: boolean) => {
+      const lines: string[] = [];
+      await runBatch(opts(fresh(), { today, annotate, log: (l) => lines.push(l) }));
+      return lines.filter((l) => l.includes("有効期間が 30 日以内に終わる"));
+    };
+    assert.deepEqual(await run("20300101", true), []);
+    const [line, ...rest] = await run("20301202", true);
+    assert.deepEqual(rest, []);
+    assert.ok(line.startsWith(`::warning::${soon}: `), line);
+    assert.ok((await run("20301202", false))[0].startsWith("警告: "));
   });
 
   it("時刻表の検証で error なら計算に進まない", async () => {

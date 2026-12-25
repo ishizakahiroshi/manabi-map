@@ -9,6 +9,8 @@ import { after, before, describe, it } from "node:test";
 import { FIXTURE_DIR, SCHOOLS } from "./make-synthetic-gtfs.ts";
 import { BUDGET_SCRIPT, DEFAULT_MAX_QA_FAIL_RATIO, parseArgs, runMonthly, type MonthlyOptions } from "./run-monthly.ts";
 import { fileURLToPath } from "node:url";
+import { haversine } from "../../web/src/lib/haversine.ts";
+import { cellCenter, decodeReachGrid, reachClassAtLatLng } from "./reach-grid.ts";
 import { GUNMA_BOUNDS } from "./validate-gtfs.ts";
 
 /** 無圧縮の小さな zip（readZip が読める最小の形。run-batch.test.ts と同じ） */
@@ -177,6 +179,114 @@ describe("run-monthly", () => {
     const r = await runMonthly(o);
     assert.equal(r.ok, false);
     assert.equal(r.failedStep, "取得・検証・計算");
+    assert.ok(!existsSync(o.publishDir));
+  });
+
+  // 期限の切れた事業者（old）と期限内の事業者（syn）を並べる。old の停留所と学校 OLD1 は、syn から約 33km 北に置く
+  const NORTH = 0.3;
+  function writeTwoFeeds(dir: string, oldEnd: string, breakOld = false): void {
+    writeInput(dir, true);
+    const files: Record<string, string> = {};
+    for (const f of readdirSync(FIXTURE_DIR).filter((x) => x.endsWith(".txt"))) files[f] = readFileSync(join(FIXTURE_DIR, f), "utf8");
+    files["stops.txt"] = files["stops.txt"]
+      .split("\n")
+      .map((line, i) => {
+        if (i === 0 || line.trim() === "") return line;
+        const c = line.split(",");
+        c[2] = (Number(c[2]) + SHIFT.lat + NORTH).toFixed(6);
+        c[3] = (Number(c[3]) + SHIFT.lon).toFixed(6);
+        return c.join(",");
+      })
+      .join("\n");
+    for (const f of ["calendar.txt", "feed_info.txt"]) files[f] = files[f].replaceAll("20300101", "20290101").replaceAll("20301231", oldEnd);
+    if (breakOld) files["routes.txt"] = files["routes.txt"].split("\n")[0] + "\n";
+    const zip = makeZip(files);
+    writeFileSync(join(dir, "old.zip"), zip);
+    const path = join(dir, "run-manifest.json");
+    const manifest = JSON.parse(readFileSync(path, "utf8"));
+    manifest.entries.push({ ...manifest.entries[0], id: "old", url: "https://example.invalid/old.zip", file: "old.zip", bytes: zip.length, attribution: "出典: 合成の古い事業者" });
+    writeFileSync(path, JSON.stringify(manifest));
+  }
+  const oldSchool = { ...shiftedSchools[0], id: "OLD1", lat: shiftedSchools[0].lat + NORTH };
+  const twoFeeds = (name: string, oldEnd: string, breakOld = false) => {
+    const dir = join(root, name);
+    writeTwoFeeds(dir, oldEnd, breakOld);
+    const schools = join(root, `${name}.json`);
+    writeFileSync(
+      schools,
+      JSON.stringify({ schools: [...shiftedSchools, oldSchool].map((s) => ({ id: s.id, name: s.name, city: "合成市", latitude: s.lat, longitude: s.lon })) }),
+    );
+    const own: string[] = [];
+    return { own, o: opts({ input: dir, schoolsFile: schools, log: (l) => own.push(l) }) };
+  };
+  const published = (o: MonthlyOptions) => ({
+    index: JSON.parse(readFileSync(join(o.publishDir, "transit/reach/syn/reach-index.json"), "utf8")),
+    freq: JSON.parse(readFileSync(join(o.publishDir, "transit/stop-frequency/99.json"), "utf8")),
+    bin: (id: string) => readFileSync(join(o.publishDir, `transit/reach/syn/${id}.bin`)).toString("hex"),
+  });
+
+  it("1 つの事業者だけ期限が切れていたら、その事業者を外して、残りで束を作る", async () => {
+    const both = twoFeeds("two-valid", "20301231");
+    assert.equal((await runMonthly(both.o)).ok, true, both.own.join("\n"));
+    const { own, o } = twoFeeds("two-expired", "20291231");
+    const r = await runMonthly(o);
+    assert.equal(r.ok, true, own.join("\n"));
+    const before = published(both.o);
+    const after = published(o);
+
+    // 期限内の事業者の学校は、2 つとも期限内のときと同じ結果
+    for (const s of SCHOOLS) {
+      assert.equal(after.bin(s.id), before.bin(s.id));
+      assert.deepEqual(after.freq.schools[s.id], before.freq.schools[s.id]);
+    }
+    // 出典から、外した事業者が消える（使っていない時刻表を出典に書かない）
+    const attributions = (x: { sources: Array<{ attribution: string }> }) => x.sources.map((s) => s.attribution).sort();
+    assert.deepEqual(attributions(before.index), ["出典: 合成", "出典: 合成の古い事業者"]);
+    assert.deepEqual(attributions(after.index), ["出典: 合成"]);
+    assert.deepEqual(attributions(after.freq), ["出典: 合成"]);
+    assert.equal(after.index.validTo, "2030-12-31");
+
+    // 外した地域の学校: 便数は出さず、到達圏は学校から歩ける所（約 2km）だけになる。その外は画面が従来の推計に戻す
+    assert.ok(before.freq.schools.OLD1);
+    assert.equal(after.freq.schools.OLD1, undefined);
+    const { grid, farthestKm } = reachOf(o, "OLD1");
+    assert.ok(farthestKm <= 2, `${farthestKm} km`);
+    assert.ok(reachOf(both.o, "OLD1").farthestKm > 2);
+    assert.equal(reachClassAtLatLng(grid, oldSchool.lat, oldSchool.lon), 30);
+
+    // 外した事業者と期限を、警告で 1 行知らせる
+    // GitHub Actions の中では、同じ警告が注釈（::warning::）の形で出る
+    const warns = own.filter((l) => /^(?:警告: |::warning::)/.test(l) && l.includes("old"));
+    assert.equal(warns.length, 1, own.join("\n"));
+    assert.match(warns[0], /20291231/);
+    assert.match(warns[0], /外して/);
+    // 取得した置き場は書き換えない
+    assert.deepEqual(readdirSync(o.input as string).sort(), ["old.zip", "run-manifest.json", "syn.zip"]);
+  });
+
+  const reachOf = (o: MonthlyOptions, id: string) => {
+    const grid = decodeReachGrid(readFileSync(join(o.publishDir, `transit/reach/syn/${id}.bin`)));
+    let farthestKm = 0;
+    for (let di = 0; di < grid.h; di++) {
+      for (let dj = 0; dj < grid.w; dj++) {
+        if (grid.codes[di * grid.w + dj] === 0) continue;
+        farthestKm = Math.max(farthestKm, haversine({ lat: oldSchool.lat, lng: oldSchool.lon }, cellCenter(grid.i0 + di, grid.j0 + dj)));
+      }
+    }
+    return { grid, farthestKm };
+  };
+
+  it("期限切れのほかにも誤りのある時刻表や、全部の期限切れは、今までどおり止めて束を作らない", async () => {
+    const broken = twoFeeds("two-broken", "20291231", true);
+    const r = await runMonthly(broken.o);
+    assert.equal(r.ok, false);
+    assert.match(r.reason ?? "", /検証で error: old/);
+    assert.ok(!existsSync(broken.o.publishDir));
+
+    const o = opts({ batch: { today: "20310101", validate: { bounds: GUNMA_BOUNDS, holidays: new Set<string>(), until: "20311231" } } });
+    const all = await runMonthly(o);
+    assert.equal(all.ok, false);
+    assert.match(all.reason ?? "", /期限/);
     assert.ok(!existsSync(o.publishDir));
   });
 

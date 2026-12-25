@@ -27,7 +27,7 @@
  * （実測材料の tmp/kyoto-pdf/*.txt はこの経路で読む）。
  *
  * 出力: school_name,capacity,applicants,examinees,admitted,ratio,source_line_range のCSV。
- * 未解決行（学校名アンカーが確定しない・人数の列に整数でない値が入った等）は `<out>` と同じディレクトリの
+ * 未解決行（学校名アンカーが確定しない・合計や小計の行・人数の列に整数でない値が入った等）は `<out>` と同じディレクトリの
  * `quarantine.csv` に raw_line と reason で出力する。
  *
  * 本toolはDBへ接続しない。抽出結果の採否・投入は別途人間が確認する。
@@ -101,6 +101,24 @@ function mergeSingleCharTokens(tokens) {
     out.push(token)
   }
   if (buffer) out.push(buffer)
+  return out
+}
+
+// 合計・小計・課程ごとの計の欄（「計」「小計」「合計」「全日制計」など）。「会計」のような学科名は含めない。
+// 「合計 1000」のように数値までつながった欄もあるので、最初の数字より前だけを見る。
+const SUMMARY_LABEL_RE = /^(?:.*(?:制|課程|昼間|夜間))?[合小総]{0,2}計$/
+
+function isSummaryLabel(token) {
+  return SUMMARY_LABEL_RE.test(token.split(/[0-9０-９]/)[0].replaceAll(/[\s　]/g, ''))
+}
+
+// 字間を広く空けた「合    計」は「合」と「計」の 2 つの欄に分かれるので、判定の前につなぐ。
+function mergeSpacedSummaryLabel(tokens) {
+  const out = []
+  for (const token of tokens) {
+    if (/^計/.test(token) && /^[合小総]$/.test(out.at(-1) ?? '')) out.push(out.pop() + token)
+    else out.push(token)
+  }
   return out
 }
 
@@ -186,11 +204,15 @@ export function parseSchoolRows(text, options = {}) {
   let currentSchool = ''
   let started = !startMarker
 
-  const finalize = (name, numbers, lineNo, rawLine, unread) => {
+  const finalize = (name, numbers, lineNo, rawLine, unread, summary) => {
     if (numbers.length === 0) {
       // 値の欄に何か書いてあるのに 1 つも数として読めなかった行は、黙って捨てずに人の確認へ回す。
       // 学校名・学科名だけの行（読む値が無い行）は今までどおり捨てる。
       if (unread) quarantine.push({ line: lineNo, reason: 'numbers_unparsed', raw: rawLine })
+      return
+    }
+    if (summary) {
+      quarantine.push({ line: lineNo, reason: 'summary_row', raw: rawLine })
       return
     }
     if (!name) {
@@ -223,14 +245,28 @@ export function parseSchoolRows(text, options = {}) {
     if (!line.trim()) continue
 
     let tokens = line.split(/ {2,}/).map((s) => s.trim()).filter(Boolean)
-    tokens = mergeSingleCharTokens(tokens)
+    tokens = mergeSingleCharTokens(mergeSpacedSummaryLabel(tokens))
 
     let pendingName = currentSchool
     let pendingNumbers = []
     let pendingUnread = false
+    let namedInLine = false
+    let summary = false
     for (const token of tokens) {
-      if (isNameCandidate(token, anchorRegex)) {
-        finalize(pendingName, pendingNumbers, i + 1, line, pendingUnread)
+      // 学校名のすぐ後ろの「計」は、その学校の全学科の計なので、その学校の数として読む。
+      const ownTotal = namedInLine && !summary && pendingNumbers.length === 0
+      if (isSummaryLabel(token) && !ownTotal && !anchorRegex?.test(token)) {
+        finalize(pendingName, pendingNumbers, i + 1, line, pendingUnread, summary)
+        // 合計の行の数も、その続きの行の数も、直前の学校の数ではない。
+        pendingName = ''
+        currentSchool = ''
+        pendingNumbers = extractNumbers(token)
+        pendingUnread = false
+        summary = true
+      } else if (isNameCandidate(token, anchorRegex)) {
+        finalize(pendingName, pendingNumbers, i + 1, line, pendingUnread, summary)
+        namedInLine = true
+        summary = false
         pendingName = token.replaceAll(/[\s　]/g, '')
         currentSchool = pendingName
         pendingNumbers = []
@@ -240,7 +276,7 @@ export function parseSchoolRows(text, options = {}) {
         if (hasUnreadValue(token)) pendingUnread = true
       }
     }
-    finalize(pendingName, pendingNumbers, i + 1, line, pendingUnread)
+    finalize(pendingName, pendingNumbers, i + 1, line, pendingUnread, summary)
   }
 
   return { rows, quarantine }

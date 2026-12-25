@@ -103,7 +103,7 @@ export const TOOLS = [
       required: ['prefecture', 'school_id'],
       properties: {
         prefecture: { type: 'string', pattern: SLUG, description: '都道府県の slug（例: gunma）。' },
-        school_id: { type: 'string', pattern: SCHOOL_ID, description: '到達圏の索引にある学校 ID（search_schools の record_key）。' },
+        school_id: { type: 'string', pattern: SCHOOL_ID, description: '学校 ID。search_schools の結果の record_key を渡す（学校の id でも引ける）。' },
       },
     },
   },
@@ -461,7 +461,11 @@ const HANDLERS = {
     const indexUrl = `${base}/reach-index.json`
     const index = await loadReachResource(indexUrl, now, 'json')
     checkReachIndex(index, args.prefecture)
-    const entry = index.schools.find((s) => s?.id === args.school_id)
+    // 到達圏の索引は学校の id で並ぶ。record_key の uuid は id と違う学校があるので、公開データで引き直す。
+    const id = new RegExp(RECORD_KEY).test(args.school_id)
+      ? findSchool(await loadPrefecture(ctx, args.prefecture, now), args.school_id).id
+      : args.school_id
+    const entry = index.schools.find((s) => typeof id === 'string' && s?.id === id)
     if (!entry) throw new ToolError('not_found', '該当する学校の到達圏がありません。')
     if (typeof entry.file !== 'string' || !/^[A-Za-z0-9_-]{1,64}\.bin$/.test(entry.file)) throw corrupt()
     const binUrl = `${base}/${entry.file}`

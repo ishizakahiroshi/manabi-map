@@ -36,6 +36,7 @@ describe('saved cards without current public school information', () => {
     const html = render('favorites')
     for (const text of ['fav-card', '★★★☆☆', 'unlisted-school', '合成メモ本文', '合成メモ続き', '合成通学本文', '保存した内容は残っています', 'fav-card-delete']) expect(html).toContain(text)
     expect(html).toContain('<div class="fav-card-main saved-school-unavailable">')
+    expect(html).toContain('<span class="sr-only">志望度 3</span>')
     expect(data.notes['unlisted-school'].note).toBe('合成メモ本文\n合成メモ続き')
   })
 

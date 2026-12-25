@@ -24,9 +24,13 @@
 //   その学校の座標）のハッシュ。鍵が違う・.bin が無い・.bin のハッシュが違うときは使わず計算し直す。
 //   学校の一覧が変わっても、座標が同じ学校の出力は変わらないので、その学校の完了印は使い続ける（run-manifest の schoolsSha256 は一覧ごと）。
 //
+// 期限切れ: 有効期間が終わった時刻表は、その事業者だけを外して残りで計算する（警告に出す。出典の一覧にも載らない）。
+//   外した地域の学校は、時刻表の無い地域と同じ扱い（到達圏は歩ける範囲だけ・便数なし。その外は画面が従来の推計に戻す）。
+//   期限切れのほかにも誤りがある時刻表と、全部の期限切れは、致命的な失敗のまま。
+//
 // 終了コード: 0 全校完了 / 1 致命的な失敗（取得・検証・入力の不備） / 2 一部の学校が失敗（完了した分の索引は書く） / 3 --stop-after で停止。
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -48,7 +52,7 @@ import {
   type SchoolInput,
 } from "./build-reach.ts";
 import { buildSchoolStops, loadStops } from "./build-school-stops.ts";
-import { USER_AGENT, loadSourcesFor, run as fetchRun, type Source } from "./fetch-sources.ts";
+import { fetchBytes, loadSourcesFor, run as fetchRun, type Source } from "./fetch-sources.ts";
 import { findPrefecture, loadRegistry, type Registry } from "./prefectures.ts";
 import { encodeReachGrid } from "./reach-grid-encode.ts";
 import { LAT_STEP_MICRO, LNG_STEP_MICRO, decodeReachGrid } from "./reach-grid.ts";
@@ -115,6 +119,9 @@ export interface BatchOptions {
   registry?: Registry;
   sources?: Source[];
   fetchFn?: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
+  /** 警告を GitHub Actions の注釈（::warning::）で出すか。省くと Actions の中だけ出す */
+  annotate?: boolean;
   validate?: Omit<Parameters<typeof buildReport>[1], "today">;
   failIds?: string[];
   now?: () => Date;
@@ -128,6 +135,8 @@ export interface BatchResult {
   reused: number;
   failures: Array<{ id: string; error: string }>;
   out: string;
+  /** 計算に使った時刻表の置き場（期限切れを外したときは、残りだけを写した work/gtfs-used） */
+  input: string;
 }
 
 // ---- 1 校分の計算（呼び出し元は同じプロセスか worker） ----
@@ -269,7 +278,18 @@ function readMark(path: string): Mark | null {
 
 const iso = (d: string | null) => (d === null ? null : `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`);
 
-async function loadSchoolsInput(o: BatchOptions, workDir: string, fetchFn: typeof fetch) {
+/** 取得した置き場から、exclude の事業者を除いた写しを dest に作り直す（取得した置き場は変えない） */
+function copyFeedsWithout(input: string, dest: string, exclude: ReadonlySet<string>): string {
+  const manifest = JSON.parse(readFileSync(join(input, "run-manifest.json"), "utf8")) as { entries: Array<{ id: string; file: string }> };
+  const entries = manifest.entries.filter((e) => !exclude.has(e.id));
+  rmSync(dest, { recursive: true, force: true });
+  mkdirSync(dest, { recursive: true });
+  for (const e of entries) copyFileSync(join(input, e.file), join(dest, e.file));
+  writeAtomic(join(dest, "run-manifest.json"), `${JSON.stringify({ ...manifest, entries }, null, 2)}\n`);
+  return dest;
+}
+
+async function loadSchoolsInput(o: BatchOptions, workDir: string, fetchFn: typeof fetch, log: (line: string) => void) {
   let raw: Buffer;
   let source: { kind: "file" | "url"; location: string };
   if (o.schoolsFile) {
@@ -278,9 +298,7 @@ async function loadSchoolsInput(o: BatchOptions, workDir: string, fetchFn: typeo
   } else {
     const url = o.schoolsUrl ?? `${SCHOOLS_API_BASE}/${o.prefecture}.json`;
     // 応答が返らないまま月次の実行が止まり続けないよう、60 秒で打ち切って失敗にする（前の世代のまま残る）
-    const res = await fetchFn(url, { headers: { "User-Agent": USER_AGENT }, redirect: "follow", signal: AbortSignal.timeout(60_000) });
-    if (!res.ok) throw new Error(`学校の一覧の取得に失敗: HTTP ${res.status}（${url}）`);
-    raw = Buffer.from(await res.arrayBuffer());
+    raw = await fetchBytes(url, `学校の一覧の取得に失敗（${url}）`, 60_000, { fetch: fetchFn, log, sleep: o.sleep });
     if (raw.length === 0 || raw.length > MAX_SCHOOLS_BYTES) throw new Error(`学校の一覧の大きさが想定外: ${raw.length} bytes`);
     source = { kind: "url", location: url };
   }
@@ -309,12 +327,12 @@ export async function runBatch(o: BatchOptions): Promise<BatchResult> {
   const reachDir = join(out, "reach");
   const doneDir = join(out, "done");
   for (const d of [workDir, reachDir, doneDir]) mkdirSync(d, { recursive: true });
-  const input = resolve(o.input ?? join(workDir, "gtfs"));
+  let input = resolve(o.input ?? join(workDir, "gtfs"));
 
   // 1. 取得
   let t = performance.now();
   if (o.fetchFeeds) {
-    await fetchRun(o.sources ?? loadSourcesFor(o.prefecture, registry()), { apply: true, out: input }, { fetch: fetchFn, now, log });
+    await fetchRun(o.sources ?? loadSourcesFor(o.prefecture, registry()), { apply: true, out: input }, { fetch: fetchFn, now, log, sleep: o.sleep });
   }
   lap("fetch", t);
   const fetchManifestPath = join(input, "run-manifest.json");
@@ -335,19 +353,36 @@ export async function runBatch(o: BatchOptions): Promise<BatchResult> {
     now(),
   );
   writeAtomic(join(workDir, "validation-report.json"), `${JSON.stringify(report, null, 2)}\n`);
-  const bad = report.feeds.filter((f) => f.warnings.some((w) => w.severity === "error"));
+  const bad = report.feeds.filter((f) => f.warnings.some((w) => w.severity === "error" && w.code !== "expired"));
   if (bad.length > 0) throw new Error(`時刻表の検証で error: ${bad.map((f) => f.id).join(", ")}（work/validation-report.json を見る）`);
+  const notice = (o.annotate ?? process.env.GITHUB_ACTIONS === "true") ? "::warning::" : "警告: ";
+  // 期限の切れた事業者だけを外して続ける（1 つの期限切れで、ほかの事業者の更新まで止めない）
+  const expired = report.feeds.filter((f) => f.warnings.some((w) => w.code === "expired"));
+  if (expired.length === report.feeds.length) {
+    throw new Error(`時刻表がすべて期限切れです: ${expired.map((f) => `${f.id}（終了 ${f.validTo}）`).join(", ")}`);
+  }
+  if (expired.length > 0) {
+    input = copyFeedsWithout(input, join(workDir, "gtfs-used"), new Set(expired.map((f) => f.id)));
+    for (const f of expired) {
+      log(`${notice}${f.id}: 有効期間が終わっている（終了 ${f.validTo}）ので、この事業者を外して計算する。新しい時刻表が出ているか確かめる`);
+    }
+  }
   const rep = report.representativeDate;
   if (rep.date === null) throw new Error("代表日が見つかりません（全フィードで使える火〜木が無い）");
   const repDate = rep.date;
   lap("validate", t);
-  log(`検証: ${report.feeds.length} フィード・error なし・代表日 ${repDate}（${rep.weekday}）`);
+  log(`検証: 使う時刻表 ${report.feeds.length - expired.length} フィード・外した期限切れ ${expired.length}・代表日 ${repDate}（${rep.weekday}）`);
+  // 期限が切れると、その回からその事業者のバスが結果から消える。切れる前の回で、実行の画面の上に出る形で知らせる
+  for (const f of report.feeds) {
+    const soon = f.warnings.find((w) => w.code === "expiring_soon");
+    if (soon) log(`${notice}${f.id}: ${soon.message}。期限が切れると、この事業者を外して計算するので、新しい時刻表が出ているか確かめる`);
+  }
   // 内閣府の一覧と突き合わせていない年の祝日を使ったときは 1 行だけ警告する（止めはしない。直し方は jp-holidays.ts の HOLIDAYS_CONFIRMED_THROUGH）
   if (rep.holidayWarning) log(rep.holidayWarning);
 
   // 3. 学校の一覧
   t = performance.now();
-  const loaded = await loadSchoolsInput(o, workDir, fetchFn);
+  const loaded = await loadSchoolsInput(o, workDir, fetchFn, log);
   let schools = loaded.schools;
   if (o.only && o.only.length > 0) {
     schools = o.only.map((id) => {
@@ -463,7 +498,7 @@ export async function runBatch(o: BatchOptions): Promise<BatchResult> {
 
   if (interrupted && marks.size + failures.length < schools.length) {
     log(`--stop-after で停止: 完了 ${marks.size}/${schools.length} 校。同じコマンドで続きから再開できる`);
-    return { status: "interrupted", exitCode: EXIT.interrupted, computed, reused, failures, out };
+    return { status: "interrupted", exitCode: EXIT.interrupted, computed, reused, failures, out, input };
   }
 
   // 6. 索引と run-manifest
@@ -510,7 +545,12 @@ export async function runBatch(o: BatchOptions): Promise<BatchResult> {
     },
     representativeDay: { date: iso(repDate), weekday: rep.weekday, why: rep.checks.join(" / ") },
     params,
-    validation: { feeds: report.summary.feeds, withErrors: report.summary.withErrors, withWarnings: report.summary.withWarnings },
+    validation: {
+      feeds: report.summary.feeds,
+      withErrors: report.summary.withErrors,
+      withWarnings: report.summary.withWarnings,
+      excludedExpired: expired.map((f) => ({ id: f.id, validTo: iso(f.validTo) })),
+    },
     schoolStops: stops.summary,
     timetable: { stops: tt.stopIds.length, routes: tt.routes.length, buildMs: ttMs },
     run: {
@@ -539,7 +579,7 @@ export async function runBatch(o: BatchOptions): Promise<BatchResult> {
       `。並列 ${concurrency}、全体 ${totalMs}ms（計算 ${phases.compute}ms）。出力: ${out}`,
   );
   const status = failures.length > 0 ? "partial" : "complete";
-  return { status, exitCode: failures.length > 0 ? EXIT.partial : EXIT.complete, computed, reused, failures, out };
+  return { status, exitCode: failures.length > 0 ? EXIT.partial : EXIT.complete, computed, reused, failures, out, input };
 }
 
 // ---- CLI ----

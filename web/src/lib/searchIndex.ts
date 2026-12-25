@@ -7,6 +7,8 @@
  * モジュールスコープにキャッシュする（検索欄フォーカス時の遅延読込を想定）。
  */
 
+import { shortSchoolName } from './format'
+
 export interface CityIndexEntry {
   pref: string
   prefSlug: string
@@ -93,23 +95,72 @@ const SMALL_KANA: Record<string, string> = {
 }
 
 /**
- * かな検索向けの正規化。カタカナ→ひらがな、小書き→並字、空白除去。
+ * かな検索向けの正規化。全角英数・半角カナ→標準の字形、カタカナ→ひらがな、小書き→並字、空白除去。
  * 総務省表の読みは「なかのじよう」のように小書きを使わない表記があるため、
  * 「なかのじょう」入力でも当たるよう両辺を並字へ寄せる。
  */
 export function normalizeForMatch(s: string): string {
   return s
+    .normalize('NFKC')
     .toLowerCase()
     .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60))
     .replace(/[ぁぃぅぇぉっゃゅょゎゕゖ]/g, (c) => SMALL_KANA[c])
     .replace(/[\s　]+/g, '')
 }
 
+/**
+ * 校名検索で探される側の文字列。正式名（〜高等学校）に、普段の呼び方と画面の短縮名（〜高校・〜高専）を足す。
+ * 置き換えずに両方を持つのは、「前橋高等」のような打ちかけの語も当て続けるため。
+ * rest には、ほかに当てたい項目（都道府県・市区町村・住所など）を続けて渡す。
+ */
+export function schoolHaystack(name: string, kana: string | null | undefined, rest = ''): string {
+  const everydayName = name
+    .replace(/高等専門学校/g, '高専')
+    .replace(/高等学校/g, '高校')
+    .replace(/中等教育学校/g, '中等')
+  const everydayKana = (kana ?? '').normalize('NFKC').replace(/(?:こうとうがっこう|コウトウガッコウ)/g, 'こうこう')
+  return normalizeForMatch(`${name}${kana ?? ''}${rest}`)
+    + `\n${normalizeForMatch(everydayName)}\n${normalizeForMatch(shortSchoolName(name))}\n${normalizeForMatch(everydayKana)}`
+}
+
+/**
+ * 検索語が当たるかを調べる関数を作る。空白を除いた語がそのまま含まれるか、
+ * 空白で区切った語をすべて含むときに当たりとする。空の検索語は null。
+ */
+export function createQueryMatcher(query: string): ((haystack: string) => boolean) | null {
+  const whole = normalizeForMatch(query)
+  if (!whole) return null
+  const terms = query.trim().split(/\s+/).map(normalizeForMatch).filter(Boolean)
+  return (haystack) => haystack.includes(whole) || terms.every((term) => haystack.includes(term))
+}
+
+/** 県のページで探される側の文字列。withPref は、県名と市区町村名も続けて持つ。 */
+export interface PrefPageHaystack {
+  local: string
+  withPref: string
+}
+
+export function prefPageHaystack(name: string, kana: string | null | undefined, pref: string, city: string): PrefPageHaystack {
+  const local = schoolHaystack(name, kana, city)
+  return { local, withPref: `${local}\n${normalizeForMatch(`${pref}${city}`)}` }
+}
+
+/**
+ * 県のページ用の createQueryMatcher。「前橋市 育英」「群馬 前橋」のような組み合わせも、学校ごとに合わせて調べる。
+ * 県名だけの語（「群馬」）は、県名に当てると全校が出てしまうので、校名と市区町村名だけで調べる。
+ */
+export function createPrefPageMatcher(query: string, pref: string): ((haystack: PrefPageHaystack) => boolean) | null {
+  const matches = createQueryMatcher(query)
+  if (!matches) return null
+  const prefOnly = normalizeForMatch(pref).includes(normalizeForMatch(query))
+  return (haystack) => matches(prefOnly ? haystack.local : haystack.withPref)
+}
+
 /** 市区町村候補（漢字 or 読みの部分一致・前方一致を優先）。 */
 export function matchCities(cities: CityIndexEntry[], query: string, limit: number): CityIndexEntry[] {
-  const raw = query.trim()
-  if (!raw) return []
-  const n = normalizeForMatch(raw)
+  const matches = createQueryMatcher(query)
+  if (!matches) return []
+  const n = normalizeForMatch(query)
   const starts: CityIndexEntry[] = []
   const includes: CityIndexEntry[] = []
   for (const c of cities) {
@@ -117,21 +168,31 @@ export function matchCities(cities: CityIndexEntry[], query: string, limit: numb
     const cityN = normalizeForMatch(c.city)
     const prefCityN = normalizeForMatch(`${c.pref}${c.city}`)
     if (cityN.startsWith(n) || kana.startsWith(n)) starts.push(c)
-    else if (cityN.includes(n) || kana.includes(n) || prefCityN.includes(n)) includes.push(c)
+    else if (cityN.includes(n) || kana.includes(n) || matches(prefCityN)) includes.push(c)
     if (starts.length >= limit) break
   }
   return [...starts, ...includes].slice(0, limit)
 }
 
+/** 1 文字打つたびに全校ぶんの正規化を走らせないための控え（索引の行ごとに 1 回だけ作る）。 */
+const entryHaystacks = new WeakMap<SchoolIndexEntry, string>()
+
+function entryHaystack(s: SchoolIndexEntry): string {
+  let hay = entryHaystacks.get(s)
+  if (hay === undefined) {
+    hay = schoolHaystack(s.name, s.kana, `${s.pref}${s.city ?? ''}`)
+    entryHaystacks.set(s, hay)
+  }
+  return hay
+}
+
 /** 校名候補（校名・ふりがな・都道府県・市区町村の部分一致）。 */
 export function matchSchools(schools: SchoolIndexEntry[], query: string, limit: number): SchoolIndexEntry[] {
-  const raw = query.trim()
-  if (!raw) return []
-  const n = normalizeForMatch(raw)
+  const matches = createQueryMatcher(query)
+  if (!matches) return []
   const results: SchoolIndexEntry[] = []
   for (const s of schools) {
-    const hay = normalizeForMatch(`${s.name}${s.kana ?? ''}${s.pref}${s.city ?? ''}`)
-    if (hay.includes(n)) {
+    if (matches(entryHaystack(s))) {
       results.push(s)
       if (results.length >= limit) break
     }

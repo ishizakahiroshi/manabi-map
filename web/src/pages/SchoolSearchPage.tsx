@@ -1,21 +1,15 @@
 import { useMemo } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useApp } from '../contexts/AppContext'
 import { useI18n } from '../contexts/I18nContext'
 import { useGoBack } from '../hooks/useGoBack'
 import { useSchools } from '../hooks/useSchools'
 import { trackEvent } from '../lib/analytics'
+import { createQueryMatcher, schoolHaystack } from '../lib/searchIndex'
 import type { School } from '../types/school'
 
 const MAX_RESULTS = 50
 const MAX_QUERY_LENGTH = 120
-
-function normalize(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60))
-    .replace(/\s+/g, '')
-}
 
 function topDeviation(school: School): number | null {
   let best: number | null = null
@@ -33,8 +27,20 @@ export function SchoolSearchPage() {
   const { schools, loading, error } = useSchools()
   const [searchParams, setSearchParams] = useSearchParams()
   // The school directory submits a plain GET form. URL state also survives back/forward.
-  const q = (searchParams.get('q') ?? '').slice(0, MAX_QUERY_LENGTH)
+  // ホームから引き継ぐ語は URL に載せない（ホームの検索欄には住所も入るため）。引き継いだあとに書き換えた語も同じ。
+  const location = useLocation()
+  const carried = (location.state as { q?: unknown } | null)?.q
+  const urlQuery = searchParams.get('q')
+  const keepOutOfUrl = urlQuery === null && typeof carried === 'string'
+  const q = (urlQuery ?? (typeof carried === 'string' ? carried : '')).slice(0, MAX_QUERY_LENGTH)
   const setQ = (value: string) => {
+    if (keepOutOfUrl) {
+      navigate(
+        { pathname: location.pathname, search: location.search },
+        { replace: true, state: { ...location.state, q: value.slice(0, MAX_QUERY_LENGTH) } },
+      )
+      return
+    }
     setSearchParams((current) => {
       const next = new URLSearchParams(current)
       if (value) next.set('q', value.slice(0, MAX_QUERY_LENGTH))
@@ -43,16 +49,16 @@ export function SchoolSearchPage() {
     }, { replace: true })
   }
 
+  const haystackById = useMemo(
+    () => new Map(schools.map((s) => [s.id, schoolHaystack(s.name, s.name_kana, `${s.prefecture}${s.city ?? ''}`)])),
+    [schools],
+  )
+
   const results = useMemo(() => {
-    const query = normalize(q.trim())
-    if (query.length < 1) return []
-    return schools
-      .filter((s) => {
-        const hay = normalize(`${s.name} ${s.name_kana ?? ''} ${s.prefecture} ${s.city ?? ''}`)
-        return hay.includes(query)
-      })
-      .slice(0, MAX_RESULTS)
-  }, [schools, q])
+    const matches = createQueryMatcher(q)
+    if (!matches) return []
+    return schools.filter((s) => matches(haystackById.get(s.id) ?? '')).slice(0, MAX_RESULTS)
+  }, [schools, haystackById, q])
 
   const openSchool = (school: School) => {
     trackEvent('search', { source: 'school_name' })

@@ -136,6 +136,8 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
   /** 手入力の最新値。保存の往復の間に書き足された欄を、保存成功時に見分けるために使う。 */
   const typedRef = useRef<NoteTexts>({ memo: '', commute: '', mineNote: '' })
   const [saving, setSaving] = useState(false)
+  /** メモを保存できなかった学校と利用者。保存できるか閉じるまで、保存ボタンの上に知らせを残す。 */
+  const [noteSaveFailedFor, setNoteSaveFailedFor] = useState<string | null>(null)
   const [adminUserId, setAdminUserId] = useState<string | null>(null)
   const [adminDraft, setAdminDraft] = useState<Record<string, string>>({})
   const [adminReceipt, setAdminReceipt] = useState<SchoolRequestReceipt | null>(null)
@@ -171,6 +173,7 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
     setMineNote('')
     setMineDeptDraft({})
     setSaving(false)
+    setNoteSaveFailedFor(null)
   }, [dataUserId, personalDataUserId, sessionUserId])
 
   /** ピーク（校名だけ）↔ 全画面。ピークで開いた時だけ、展開するまで地図が見える */
@@ -214,6 +217,7 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
     // 近隣校リンク等でシート内から別の学校へ切り替わったとき、本文を先頭へ戻す
     sheetRef.current?.querySelector('.body')?.scrollTo({ top: 0 })
     dirtyRef.current = { memo: false, commute: false, mineNote: false, depts: false }
+    setNoteSaveFailedFor(null)
     setNeighborsExpanded(false)
     const n = notes[schoolId]
     setMemo(n?.note ?? '')
@@ -580,14 +584,19 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
     }
   }
 
+  const noteSaveKey = `${sessionUserId}:${school.id}`
+
   const handleSave = async () => {
     if (requireLogin()) return
+    setNoteSaveFailedFor(null)
     // userData 未到着のうちに空欄保存すると既存メモを上書きしてしまう
     if (userDataLoading || userDataLoadError) {
       toast(t(userDataLoadError ? 'common.dataLoadFailed' : 'common.loading'))
+      setNoteSaveFailedFor(noteSaveKey)
       return
     }
     setSaving(true)
+    let saved = false
     const sent: NoteTexts = { memo, commute: commuteNote, mineNote }
     try {
       const noteStatus = await saveNote(school.id, memo, commuteNote)
@@ -598,18 +607,28 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
       }
       // 保存中に書き足した欄は dirty のまま残す（あとの再 hydrate で送った値へ戻さない）
       dirtyRef.current = dirtyAfterNoteSave(dirtyRef.current, sent, typedRef.current)
+      saved = true
       toast(t('detail.saveDone'))
     } catch {
-      toast(t('detail.saveFail'))
+      // 知らせは finally でシートの中に出す（帯だと、読み終わる前に消えることがある）
     } finally {
       setSaving(false)
+      if (!saved) setNoteSaveFailedFor(noteSaveKey)
     }
   }
 
   const handleMineValue = async (departmentId: string, raw: string) => {
     if (requireLogin()) return
-    const v = raw === '' ? null : parseInt(raw, 10)
-    if (v != null && (Number.isNaN(v) || v < 20 || v > 80)) return
+    const typed = raw === '' ? null : Number(raw)
+    if (typed != null && (Number.isNaN(typed) || typed < 20 || typed > 80)) {
+      toast(t('detail.adminValueInvalid'))
+      return
+    }
+    // 記録は小数第 1 位まで（模試の結果の桁）。丸めたときは、保存する値を欄にも出して食い違わせない
+    const v = typed == null ? null : Math.round(typed * 10) / 10
+    if (v != null && String(v) !== raw) {
+      setMineDeptDraft((prev) => ({ ...prev, [departmentId]: String(v) }))
+    }
     // 既存値と同じなら DB 書込しない（無駄書込防止）
     const current = mineRec?.depts[departmentId] ?? null
     if (v === current) return
@@ -974,12 +993,13 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
 
         <div className="detail-actions">
           <span className="pri-label">{t('detail.priority')}</span>
-          <div className="stars" role="radiogroup" aria-label={t('detail.priority')}>
+          <div className="stars" role="group" aria-label={t('detail.priority')}>
             {[1, 2, 3, 4, 5].map((n) => (
               <button
                 key={n}
                 className={(fav?.priority ?? 0) >= n ? 'on' : ''}
                 onClick={() => void handlePri(n)}
+                aria-pressed={fav?.priority === n}
                 aria-label={t('detail.priorityN', { n })}
               >
                 ★
@@ -1240,6 +1260,9 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
                 <input
                   className="val"
                   type="number"
+                  inputMode="decimal"
+                  // 小数を受け付ける。0.1 にすると矢印の増減まで 0.1 刻みになるので any（矢印は今までどおり 1 ずつ）
+                  step="any"
                   min={20}
                   max={80}
                   placeholder={t('common.dash')}
@@ -1419,6 +1442,9 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
           />
         </div>
 
+        {noteSaveFailedFor === noteSaveKey && (
+          <p className="save-error" role="alert">{t('detail.noteSaveFail')}</p>
+        )}
         <button className="save-btn" onClick={() => void handleSave()} disabled={saving}>
           {saving ? t('common.saving') : t('common.save')}
         </button>

@@ -37,7 +37,11 @@ export function useFocusTrap(
       const first = list[0]
       const last = list[list.length - 1]
       if (e.shiftKey) {
-        if (document.activeElement === first || !container.contains(document.activeElement)) {
+        const active = document.activeElement
+        // 先頭より前（Tab では止まらない見出しなど、tabindex=-1 の要素）に移っているときも、前へは外しか残っていない
+        const beforeFirst =
+          active != null && (first.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_PRECEDING) !== 0
+        if (active === first || beforeFirst || !container.contains(active)) {
           e.preventDefault()
           last.focus()
         }

@@ -1,7 +1,7 @@
 // 到達圏の月次の入口（T05-05）。GitHub Actions の月次 workflow（.github/workflows/transit-reach.yml）と手元で、同じこの 1 本を回す。
 //
 // 流れ（どこかで失敗したら公開用の置き場を作らずに終わる。公開（transit-data への push）は workflow の最後の段で、ここでは push しない）:
-//   1. 取得 → 検証 → 計算          run-batch（時刻表の取得・検証・学校と停留所の対応・到達圏）。一部の学校が失敗したら中止（exit 2 は公開しない）
+//   1. 取得 → 検証 → 計算          run-batch（時刻表の取得・検証・学校と停留所の対応・到達圏）。期限切れの時刻表は、その事業者だけを外して続ける。一部の学校が失敗したら中止（exit 2 は公開しない）
 //   2. QA                          qa-reach（停留所つき）。不合格の学校は外して続ける。ただし不合格が多すぎる・合格 0 校なら中止
 //   3. 容量検査                    web/scripts/check-transit-budget.mjs（上限超え・食い違いは中止）
 //   4. 便数                        build-stop-frequency（代表日の朝の便数・最終便）
@@ -100,6 +100,7 @@ export async function runMonthly(o: MonthlyOptions): Promise<MonthlyResult> {
   // 1. 取得 → 検証 → 計算
   log("== 1/5 取得 → 検証 → 計算（run-batch）");
   let batchExit: number;
+  let inputDir: string;
   try {
     const r = await runBatch({
       out,
@@ -116,11 +117,12 @@ export async function runMonthly(o: MonthlyOptions): Promise<MonthlyResult> {
       ...o.batch,
     });
     batchExit = r.exitCode;
+    // 期限切れの事業者を外したときは、残りだけの置き場。QA と便数も同じ時刻表で行う
+    inputDir = r.input;
   } catch (e) {
     return fail("取得・検証・計算", e instanceof Error ? e.message : String(e), log);
   }
   if (batchExit !== EXIT.complete) return fail("取得・検証・計算", `run-batch の終了コード ${batchExit}（0 以外は公開しない）`, log);
-  const inputDir = resolve(o.input ?? join(out, "work", "gtfs"));
   const indexPath = join(out, "reach-index.json");
   const index = readJson<IndexJson>(indexPath);
 

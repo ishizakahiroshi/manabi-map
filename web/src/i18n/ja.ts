@@ -557,6 +557,7 @@ export const ja: MessageTree = {
     favAdded: '志望校に追加しました',
     favRemoved: 'お気に入りから外しました',
     saveFail: '保存に失敗しました。通信環境を確認してください',
+    noteSaveFail: 'メモを保存できませんでした。このまま閉じると、書いた内容は残りません。通信環境を確認して、もう一度「保存」を押してください。',
     saveDone: '保存しました',
     saveFailShort: '保存に失敗しました',
     adminTitle: '管理者: 偏差値の補正受付',

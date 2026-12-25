@@ -153,7 +153,7 @@ const school = {
 } as unknown as School
 const extras = { neighbors: [], successors: [], linkableSchoolIds: new Set<string>(), publicGeneration: null }
 
-type Element = { type: unknown; props: Record<string, unknown> & { children?: unknown } }
+type Element = { type: unknown; key?: string | null; props: Record<string, unknown> & { children?: unknown } }
 const isElement = (node: unknown): node is Element => typeof node === 'object' && node !== null && 'props' in node
 
 function find(node: unknown, match: (element: Element) => boolean): Element | null {
@@ -205,10 +205,10 @@ function serverNotesChange(note: string) {
   mocks.harness.rerender()
 }
 
-async function openSheet(saved: string) {
-  userData = makeUserData({ [SCHOOL_ID]: { school_id: SCHOOL_ID, note: saved, commute_note: '' } })
+async function openSheet(saved: string, shownSchool: School = school, extraUserData: Record<string, unknown> = {}) {
+  userData = { ...makeUserData({ [SCHOOL_ID]: { school_id: SCHOOL_ID, note: saved, commute_note: '' } }), ...extraUserData }
   mocks.harness.mount(() => {
-    const element = SchoolDetailSheet({ school, onClose: vi.fn(), userData: userData as never, extras: extras as never }) as unknown as Element
+    const element = SchoolDetailSheet({ school: shownSchool, onClose: vi.fn(), userData: userData as never, extras: extras as never }) as unknown as Element
     return (element.type as (props: unknown) => unknown)(element.props)
   })
   await flush()
@@ -262,5 +262,167 @@ describe('詳細シートのメモの保存', () => {
     serverNotesChange('合成のほかの端末のメモ')
     await flush()
     expect(valueOf('detail.memoAria')).toBe('合成のほかの端末のメモ')
+  })
+})
+
+describe('メモを保存できなかったときの知らせ', () => {
+  const warning = () => find(mocks.harness.tree(), (node) => node.props.role === 'alert' && node.props.className === 'save-error')?.props.children
+  const typeAndSave = async () => {
+    typeInto('detail.memoAria', '合成の書いたメモ')
+    await flush()
+    clickSave()
+    await flush()
+  }
+
+  it('保存に失敗したら、シートの中に残る文で知らせ、保存できたら消す', async () => {
+    await openSheet('')
+    expect(warning()).toBeUndefined()
+    userData = { ...userData, saveNote: vi.fn(async () => { throw new Error('synthetic failure') }) }
+    mocks.harness.rerender()
+    await flush()
+    await typeAndSave()
+    expect(warning()).toBe('detail.noteSaveFail')
+    // 消えてしまう帯では出さない（同じことを 2 度知らせない）
+    expect(mocks.app.toast).not.toHaveBeenCalled()
+
+    // 書き足しても残る。書いた文字も残る
+    typeInto('detail.memoAria', '合成の書いたメモと追記')
+    await flush()
+    expect(warning()).toBe('detail.noteSaveFail')
+    expect(valueOf('detail.memoAria')).toBe('合成の書いたメモと追記')
+
+    userData = { ...userData, saveNote: vi.fn(async () => 'success') }
+    mocks.harness.rerender()
+    await flush()
+    clickSave()
+    await flush()
+    expect(mocks.app.toast).toHaveBeenCalledWith('detail.saveDone')
+    expect(warning()).toBeUndefined()
+  })
+
+  it('保存が止められたとき・記録を読み込めていないときも、保存できていないことを残して知らせる', async () => {
+    await openSheet('', school, { saveNote: vi.fn(async () => 'blocked') })
+    await typeAndSave()
+    expect(warning()).toBe('detail.noteSaveFail')
+
+    await openSheet('', school, { loadError: true })
+    await typeAndSave()
+    expect(userData.saveNote).not.toHaveBeenCalled()
+    expect(mocks.app.toast).toHaveBeenCalledWith('common.dataLoadFailed')
+    expect(warning()).toBe('detail.noteSaveFail')
+  })
+
+  it('保存に失敗したあとログインが切れて入り直したら、消えた書きかけの知らせは残さない', async () => {
+    await openSheet('合成の保存済みメモ', school, { saveNote: vi.fn(async () => { throw new Error('synthetic failure') }) })
+    const saved = userData.notes
+    await typeAndSave()
+    expect(warning()).toBe('detail.noteSaveFail')
+
+    const signIn = async (session: typeof mocks.session | null) => {
+      mocks.auth.session = session as typeof mocks.session
+      userData = { ...userData, dataUserId: session?.user.id ?? null, notes: session ? { ...(saved as Notes) } : {} }
+      mocks.harness.rerender()
+      await flush()
+    }
+    try {
+      await signIn(null)
+      expect(warning()).toBeUndefined()
+    } finally {
+      await signIn(mocks.session)
+    }
+    // 書きかけは消え、保存済みの記録に戻っている
+    expect(valueOf('detail.memoAria')).toBe('合成の保存済みメモ')
+    expect(warning()).toBeUndefined()
+  })
+
+  it('別の学校へ移ったあとに失敗が返っても、移った先には出さない', async () => {
+    let shown = school
+    let reject: ((error: Error) => void) | null = null
+    userData = { ...makeUserData({}), saveNote: vi.fn(() => new Promise<string>((_, fail) => { reject = fail })) }
+    mocks.harness.mount(() => {
+      const element = SchoolDetailSheet({ school: shown, onClose: vi.fn(), userData: userData as never, extras: extras as never }) as unknown as Element
+      return (element.type as (props: unknown) => unknown)(element.props)
+    })
+    await flush()
+    await typeAndSave()
+    shown = { ...school, id: 'synthetic-school-2' } as School
+    mocks.harness.rerender()
+    await flush()
+    reject!(new Error('synthetic failure'))
+    await flush()
+    expect(warning()).toBeUndefined()
+  })
+})
+
+describe('詳細シートの「自分の記録」の偏差値', () => {
+  const withDepartment = {
+    ...school, departments: [{ id: 'synthetic-department', name: '合成学科', deviation: null }],
+  } as unknown as School
+  const input = () => {
+    const element = find(mocks.harness.tree(), (node) => node.type === 'input' && node.props.type === 'number')
+    if (!element) throw new Error('deviation input not rendered')
+    return element
+  }
+  async function enter(value: string) {
+    ;(input().props.onChange as (event: unknown) => void)({ target: { value } })
+    await flush()
+    ;(input().props.onBlur as () => void)()
+    await flush()
+  }
+
+  it('範囲の外の値は保存せず、入れられる範囲を知らせる', async () => {
+    for (const value of ['85', '19']) {
+      mocks.app.toast.mockReset()
+      await openSheet('', withDepartment)
+      await enter(value)
+      expect(userData.saveMineValue).not.toHaveBeenCalled()
+      expect(mocks.app.toast).toHaveBeenCalledWith('detail.adminValueInvalid')
+    }
+  })
+
+  it('小数第 1 位までをそのまま残す', async () => {
+    await openSheet('', withDepartment)
+    await enter('58.7')
+    expect(userData.saveMineValue).toHaveBeenCalledWith(SCHOOL_ID, 'synthetic-department', 58.7)
+    expect(input().props.value).toBe('58.7')
+    expect(mocks.app.toast).not.toHaveBeenCalled()
+  })
+
+  it('小数第 2 位から下は四捨五入し、欄にも保存した値を出す', async () => {
+    await openSheet('', withDepartment)
+    await enter('58.76')
+    expect(userData.saveMineValue).toHaveBeenCalledWith(SCHOOL_ID, 'synthetic-department', 58.8)
+    expect(input().props.value).toBe('58.8')
+  })
+
+  it('範囲をわずかに外れた小数は、丸めて入れずに知らせる', async () => {
+    for (const value of ['80.04', '19.96']) {
+      mocks.app.toast.mockReset()
+      await openSheet('', withDepartment)
+      await enter(value)
+      expect(userData.saveMineValue).not.toHaveBeenCalled()
+      expect(mocks.app.toast).toHaveBeenCalledWith('detail.adminValueInvalid')
+    }
+  })
+
+  it('前に整数で保存した値は、そのまま読めて書き直さない', async () => {
+    await openSheet('', withDepartment, {
+      mine: { [SCHOOL_ID]: { depts: { 'synthetic-department': 58 }, note: '', visibility: 'private' } },
+    })
+    expect(input().props.value).toBe('58')
+    ;(input().props.onBlur as () => void)()
+    await flush()
+    expect(userData.saveMineValue).not.toHaveBeenCalled()
+  })
+})
+
+describe('詳細シートの志望度の星', () => {
+  it('いまの志望度のボタンだけを、押されている状態として伝える', async () => {
+    await openSheet('', school, { favorites: { [SCHOOL_ID]: { school_id: SCHOOL_ID, priority: 3, status: '' } } })
+    const pressed = [1, 2, 3, 4, 5].map((n) => {
+      const star = find(mocks.harness.tree(), (node) => node.type === 'button' && node.key === String(n) && node.props['aria-label'] === 'detail.priorityN')
+      return star?.props['aria-pressed']
+    })
+    expect(pressed).toEqual([false, false, true, false, false])
   })
 })

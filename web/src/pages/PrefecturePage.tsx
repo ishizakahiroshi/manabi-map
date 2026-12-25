@@ -11,7 +11,7 @@ import {
   loadPrefIndex,
   type PrefListSchool,
 } from '../lib/prefIndex'
-import { normalizeForMatch } from '../lib/searchIndex'
+import { createPrefPageMatcher, prefPageHaystack, type PrefPageHaystack } from '../lib/searchIndex'
 import { prefectureBySlug } from '../lib/prefecture'
 import { useFormat } from '../hooks/useFormat'
 import { trackEvent } from '../lib/analytics'
@@ -231,13 +231,16 @@ export function PrefecturePage({ userData }: Props) {
   }, [prefSchools, cityOrder])
 
   /**
-   * 校名しぼりこみ用の正規化済み文字列（校名＋ふりがな）。
+   * 校名しぼりこみ用の正規化済み文字列（校名＋ふりがな＋市区町村の見出し＋県名）。
    * 1 文字入力するたびに 440 校ぶんの正規化を走らせないよう、県の学校集合が変わった時だけ作る。
    */
   const haystackById = useMemo(() => {
-    const map = new Map<string, string>()
+    const map = new Map<string, PrefPageHaystack>()
     for (const school of prefSchools) {
-      map.set(school.id, normalizeForMatch(`${school.name}${school.name_kana ?? ''}`))
+      map.set(
+        school.id,
+        prefPageHaystack(school.name, school.name_kana, school.prefecture, school.city ?? UNRESOLVED_CITY),
+      )
     }
     return map
   }, [prefSchools])
@@ -353,20 +356,19 @@ export function PrefecturePage({ userData }: Props) {
   const shownCount = prefSchools.filter(chips.matches).length
 
   // 校名しぼりこみ。見出し（市区町村名）にも当てるので「文京」で文京区の 25 校がまとめて出る。
-  const query = normalizeForMatch(q.trim())
-  const queryActive = query.length > 0
+  const matchesQuery = createPrefPageMatcher(q, pref.name)
+  const queryActive = matchesQuery !== null
   const visibleGroups = groups
     .map((g) => {
-      const cityHit = queryActive && normalizeForMatch(g.label).includes(query)
       return {
         label: g.label,
         hasPage: g.hasPage,
         total: g.schools.length,
-        schools: g.schools.filter(
-          (s) =>
-            chips.matches(s) &&
-            (!queryActive || cityHit || (haystackById.get(s.id) ?? '').includes(query)),
-        ),
+        schools: g.schools.filter((s) => {
+          if (!chips.matches(s)) return false
+          const haystack = haystackById.get(s.id)
+          return !matchesQuery || (haystack !== undefined && matchesQuery(haystack))
+        }),
       }
     })
     // 検索中は 0 件の市区町村ごと畳む（空の見出しを 58 個スクロールさせない）
