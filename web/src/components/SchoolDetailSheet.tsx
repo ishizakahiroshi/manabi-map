@@ -173,6 +173,7 @@ function SchoolDetailSheetView({ school, onClose, userData, extras, standalone, 
     setMineNote('')
     setMineDeptDraft({})
     setSaving(false)
+    setNoteSaveFailedFor(null)
   }, [dataUserId, personalDataUserId, sessionUserId])
 
   /** ピーク（校名だけ）↔ 全画面。ピークで開いた時だけ、展開するまで地図が見える */

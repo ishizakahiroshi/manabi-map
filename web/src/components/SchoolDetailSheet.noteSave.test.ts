@@ -312,6 +312,29 @@ describe('メモを保存できなかったときの知らせ', () => {
     expect(warning()).toBe('detail.noteSaveFail')
   })
 
+  it('保存に失敗したあとログインが切れて入り直したら、消えた書きかけの知らせは残さない', async () => {
+    await openSheet('合成の保存済みメモ', school, { saveNote: vi.fn(async () => { throw new Error('synthetic failure') }) })
+    const saved = userData.notes
+    await typeAndSave()
+    expect(warning()).toBe('detail.noteSaveFail')
+
+    const signIn = async (session: typeof mocks.session | null) => {
+      mocks.auth.session = session as typeof mocks.session
+      userData = { ...userData, dataUserId: session?.user.id ?? null, notes: session ? { ...(saved as Notes) } : {} }
+      mocks.harness.rerender()
+      await flush()
+    }
+    try {
+      await signIn(null)
+      expect(warning()).toBeUndefined()
+    } finally {
+      await signIn(mocks.session)
+    }
+    // 書きかけは消え、保存済みの記録に戻っている
+    expect(valueOf('detail.memoAria')).toBe('合成の保存済みメモ')
+    expect(warning()).toBeUndefined()
+  })
+
   it('別の学校へ移ったあとに失敗が返っても、移った先には出さない', async () => {
     let shown = school
     let reject: ((error: Error) => void) | null = null
