@@ -1,0 +1,31 @@
+.fields > *, .fields input, .fields select, .fields textarea { min-width: 0; max-width: 100%; }
+.lab { overflow-wrap: anywhere; }
+.lab p, .lab table, .lab ol { margin: .65rem 0; }
+.lab table { width: 100%; border-collapse: collapse; }
+.lab :is(th,td) { border-bottom: 1px solid #bac9bf; padding: .32rem; text-align: left; }
+.lab [aria-current=true] { font-weight: bold; background: #e1f3e9; }
+.lab ol { padding-left: 1.75rem; }
+.metric { font-size: 1.2rem; font-weight: bold; }
+.action-grid { display: flex; flex-wrap: wrap; gap: .3rem; }
+.action-grid button[aria-pressed=true] { color: white; background: #196257; }
+.swatch { display: inline-block; width: 5rem; height: 3rem; border: 1px solid #73837b; vertical-align: middle; }
+.pixel-viewport, .grid-scroll { overflow-x: auto; }
+.pixel-grid { display: grid; width: fit-content; max-width: none; border: 1px solid #333; }
+.pixel-grid button { width: 1.8rem; height: 1.8rem; border-radius: 0; border: 1px solid #a6b3b0; padding: 0; }
+.pixel-grid button:focus-visible { outline-offset: -4px; }
+.grid-scroll table { width: 100%; border-spacing: 1px; table-layout: fixed; }
+.grid-scroll th { font-size: .85rem; }
+.grid-scroll input { padding: .2rem 0; width: 100%; text-align: center; -moz-appearance: textfield; }
+.grid-scroll input::-webkit-inner-spin-button { -webkit-appearance: none; }
+#cards fieldset { min-width: 0; margin: .4rem 0; padding: .65rem; border: 1px solid #a8bcb2; }
+#cards legend { font-weight: bold; }
+.lab .tokens { display: flex; flex-wrap: wrap; gap: .4rem; padding: 0; list-style: none; }
+.tokens li { border: 1px solid #a9bbb0; padding: .25rem .5rem; border-radius: 4px; }
+.tokens li.active { outline: 2px solid #1d6459; font-weight: bold; }
+@media print {
+  .lab { padding: 0; }
+  .pixel-viewport, .grid-scroll { overflow: visible; }
+  .pixel-grid button { print-color-adjust: exact; -webkit-print-color-adjust: exact; width: 4.5mm; height: 4.5mm; }
+  .swatch { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .lab tr { break-inside: avoid; }
+}

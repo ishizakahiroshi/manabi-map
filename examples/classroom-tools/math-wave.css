@@ -1,0 +1,17 @@
+.lab {padding:1rem; overflow-wrap:anywhere;}
+.lab h2 {margin:0 0 .5rem;font-size:1.25rem;}
+.lab h3 {color:#194c40;}
+.lab svg {display:block;width:min(100%,32rem); margin: .6rem auto;}
+.lab table {width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums;}
+.lab th,.lab td {padding:.25rem .4rem;border:1px solid #b4c6ba;text-align:center;overflow-wrap:anywhere;}
+.lab th {background:#edf4ee;}
+.tile-grid {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:min(100%,18rem);}
+.tile-grid button {min-width:0;border-radius:0;aspect-ratio:1;padding:0;}
+.tile-grid button[aria-pressed=true] {background:#17655b;color:white;}
+.parts {display:flex; height:2rem; border:1px solid #526e61;margin:.3rem 0 1rem;}
+.parts span {flex:1;border-right:1px solid #6c8375;}
+.parts .filled {background:#6bad8d;}
+.tree {padding-inline-start:1.75rem;}
+.tree ul {border-left:1px solid #739282;padding-inline-start:1.5rem;}
+form p {margin:.4rem 0;}
+@media print {.lab {padding:0;} .lab svg {max-height:95mm;} .parts {print-color-adjust:exact;} .lab tr {break-inside:avoid;}}

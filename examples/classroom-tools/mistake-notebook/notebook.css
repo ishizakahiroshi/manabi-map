@@ -1,0 +1,11 @@
+.controls { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+#editor h2 { margin-top: 0; }
+#editor input, #editor textarea { min-width: 0; width: 100%; }
+article { margin: .8rem 0; padding: 1rem; background: white; border: 1px solid #bdcfc7; border-radius: .6rem; overflow-wrap: anywhere; }
+article h3, dl { margin: 0; }
+dt { font-weight: 600; margin-top: .65rem; }
+dd { margin: 0; white-space: pre-wrap; }
+@media print {
+  article { break-inside: avoid; }
+  h2, h3, dt { break-after: avoid; }
+}

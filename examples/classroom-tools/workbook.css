@@ -1,0 +1,15 @@
+.entry { min-inline-size:0; border:1px solid #b7c9bf; margin:.7rem 0; padding:.65rem; border-radius:.45rem; }
+.entry legend { font-weight:650; }
+.sheet h3 { margin:.8rem 0 .2rem; }
+.sheet p { white-space:pre-wrap; }
+.sheet { overflow-wrap:anywhere; }
+.sheet svg { display:block; width:100%; max-width:46rem; margin:.6rem auto; }
+.plan-sheet .marked { background:#ffe8ac; color:#2c2408; }
+.reader p { margin:0; white-space:pre-wrap; min-height:1em; }
+.reader { margin:auto; }
+@media(max-width:460px){.plan-sheet table{font-size:.86rem;table-layout:fixed}.plan-sheet td,.plan-sheet th{padding:.22rem}}
+@media print{.reader { color:black; }}
+@media print {
+  .projection-pair svg { width: 110mm; max-width: 100%; }
+  .projection-pair h3 { break-after: avoid; }
+}

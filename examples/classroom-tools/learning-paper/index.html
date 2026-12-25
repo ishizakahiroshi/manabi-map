@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>空白学習用紙 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <script defer src="../paper.js"></script>
+  <script defer src="../form.js"></script>
+</head>
+<body data-tool="learning-paper">
+<main>
+  <header class="no-print"><a href="../index.html">教室の道具</a><h1>空白学習用紙</h1><p>用紙の種類と間隔を選んで、A4に印刷できます。上下左右の余白は12 mmです。</p></header>
+  <form class="no-print">
+    <div class="fields"><label>用紙の種類<select id="kind"><option value="grid">方眼</option><option value="ruled">横罫線</option><option value="writing">作文用マス</option></select></label>
+      <label>用紙の向き<select id="orientation"><option value="portrait">A4 縦</option><option value="landscape">A4 横</option></select></label>
+      <label>間隔（mm）<input id="spacing" type="number" required min="3" max="30" value="10"></label>
+      <label>枚数<input id="pages" type="number" required min="1" max="20" value="1"></label></div>
+    <div class="actions"><button type="submit">作成</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+    <p id="status" role="status"></p>
+  </form>
+  <div id="preview" aria-label="印刷プレビュー" role="region"></div>
+</main>
+</body>
+</html>

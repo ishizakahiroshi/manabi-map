@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>グラフ作成 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <link rel="stylesheet" href="chart.css">
+  <script defer src="chart.js"></script>
+  <script defer src="../form.js"></script>
+</head>
+<body>
+<main>
+  <header class="no-print">
+    <a href="../index.html">教室の道具</a>
+    <h1>グラフ作成</h1>
+    <p>表に項目と数値を入力して、棒・折れ線・円グラフを作れます。印刷すると元の数値表も付きます。</p>
+  </header>
+  <form class="no-print">
+    <label>グラフの種類<select id="kind">
+      <option value="bar">棒グラフ</option><option value="line">折れ線グラフ</option><option value="pie">円グラフ</option>
+    </select></label>
+    <table class="editor">
+      <caption>グラフにする値（最大50項目）</caption>
+      <thead><tr><th scope="col">項目</th><th scope="col">数値</th><th scope="col">編集</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <button id="add" type="button">項目を追加</button>
+    <div class="actions"><button type="submit">作成</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+    <p id="status" role="status"></p>
+  </form>
+  <div id="preview" aria-label="印刷プレビュー" role="region"></div>
+</main>
+</body></html>

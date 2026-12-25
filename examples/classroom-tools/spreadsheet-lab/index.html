@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ja"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>セルの計算室 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../digital-lab.css">
+  <script defer src="../digital-lab.js"></script><script defer src="lab.js"></script>
+</head><body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>セルの計算室</h1><p>6×6の表に数値を入れ、2つのセルの四則演算や長方形の範囲の合計・平均を求めましょう。</p></header>
+<form class="no-print"><div class="fields"><div id="sheet" class="wide grid-scroll"></div><label class="wide">式（例：=A1+A2、=SUM(A1:A2)、=AVERAGE(A1:A2)）<input id="formula" maxlength="80" value="=AVERAGE(A1:A2)" required></label></div>
+<div class="actions"><button type="submit">実行</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+<p id="status" role="status"></p></form>
+<article class="sheet roster lab" aria-label="実験結果"><h2>セルの計算室</h2><div id="result"></div></article>
+</main></body></html>

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ja"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>表をつなぐ実験 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../digital-lab.css">
+  <script defer src="../digital-lab.js"></script><script defer src="lab.js"></script>
+</head><body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>表をつなぐ実験</h1><p>番号が同じ行をつなぎます。右の表に対応する行がないときの違いを比べましょう。</p></header>
+<form class="no-print"><div class="fields"><label>左の表（1行に「番号 項目」）<textarea id="left" rows="4" maxlength="10000">1 たね
+2 葉</textarea></label><label>右の表（1行に「番号 分類」）<textarea id="right" rows="4" maxlength="10000">1 標本</textarea></label><label>結合<select id="kind"><option value="left">左の行をすべて残す</option><option value="inner">対応する行だけ残す</option></select></label><label>結果を絞り込む言葉<input id="filter" maxlength="80" placeholder="例：たね"></label></div>
+<div class="actions"><button type="submit">実行</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+<p id="status" role="status"></p></form>
+<article class="sheet roster lab" aria-label="実験結果"><h2>表をつなぐ実験</h2><div id="result"></div></article>
+</main></body></html>

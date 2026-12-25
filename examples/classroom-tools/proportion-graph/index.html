@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>比例と反比例 | 教室の道具</title>
+<link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../math-wave.css">
+<script defer src="../math-wave.js"></script><script defer src="app.js"></script>
+</head><body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>比例と反比例</h1><p>比例と反比例を切り替え、同じ x で表とグラフの y がどう変わるかを調べます。</p></header>
+<form class="no-print"><div class="fields"><label>関係<select id="mode"><option value="direct">比例</option><option value="inverse">反比例</option></select></label><label>比例定数 k<input type="number" id="k" value="12" min="-1000" max="1000" step="0.1" required></label><label>調べる x<input type="number" id="x" value="3" min="-100" max="100" step="0.01" required></label></div>
+<div class="actions"><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div><p id="status" role="status"></p></form>
+<section class="sheet lab" id="preview" aria-label="実験結果"><h2>比例と反比例</h2><div id="output"></div></section>
+</main></body></html>

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>座席表 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>座席表</h1><p>前から順に番号を並べます。作成後、入れ替えたい2席を順に選んでください。</p></header>
+<form class="no-print">
+  <div class="fields">
+    <label>行数（前から後ろ）<input id="rows" type="number" required min="1" max="12" value="3"></label>
+    <label>列数（左から右）<input id="cols" type="number" required min="1" max="12" value="4"></label>
+    <label>名簿の人数<input id="people" type="number" required min="1" max="120" value="10"></label>
+    <label>欠席の名簿番号<input id="absent" placeholder="例：2,5"></label>
+    <label>使わない席番号<input id="blocked" placeholder="例：1,8（左前が1）"></label>
+    <label>通路を置く列（指定した列の右）<input id="aisles" placeholder="例：2"></label>
+    <label class="wide">名前（任意、名簿順に1行ずつ。空行は番号で表示）<textarea id="names" rows="3" maxlength="6000"></textarea></label>
+  </div>
+  <div class="actions"><button type="submit">座席表を作成</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+  <p id="status" role="status"></p>
+</form>
+<section class="sheet roster" id="preview" aria-label="座席表">
+  <h2>座席表</h2><div class="board">黒板・前</div>
+  <div id="scroll"><div id="seats"></div></div>
+</section>
+</main></body>
+</html>

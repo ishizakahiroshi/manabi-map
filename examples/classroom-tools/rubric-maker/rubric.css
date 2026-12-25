@@ -1,0 +1,12 @@
+select, input, textarea, fieldset { width: 100%; min-width: 0; }
+fieldset { margin: 1rem 0 0; border: 1px solid #b4c8bd; border-radius: 6px; }
+.level-editor { padding: .6rem 0; border-bottom: 1px solid #c4cfc9; }
+.level-editor label, .level-editor button { margin: .3rem 0; }
+fieldset button { overflow-wrap: anywhere; max-width: 100%; }
+.sheet { padding: 1rem; }
+table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+caption { font-size: 1.35rem; font-weight: bold; text-align: left; margin-bottom: .5rem; }
+th, td { border: 1px solid #71877a; padding: .25em; overflow-wrap: anywhere; vertical-align: top; text-align: left; }
+td { min-height: 2em; }
+@media screen and (max-width: 600px) { .rubric-sheet { overflow-x: auto; } table { min-width: 39rem; } }
+@media print { .rubric-sheet { page: wide-paper; padding: 0; } table { font-size: 10pt; line-height: 1.25; } th,td { padding: 1.5mm; } tr { break-inside: avoid; } }

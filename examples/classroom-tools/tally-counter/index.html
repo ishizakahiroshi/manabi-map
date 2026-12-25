@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>匿名集計カウンター | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <link rel="stylesheet" href="counter.css">
+  <script defer src="counter.js"></script>
+</head>
+<body>
+<main>
+  <header class="no-print"><a href="../index.html">教室の道具</a><h1>匿名集計カウンター</h1>
+    <p>項目ごとに「＋1」で数えます。合計と割合を印刷したり、集計結果を保存したりできます。</p>
+  </header>
+  <form class="no-print">
+    <label>項目名（1行に1件、最大20件）<textarea id="names" rows="3" required maxlength="2000">賛成
+反対
+保留</textarea></label>
+    <p>同じ名前の件数は引き継ぎます。項目を外すとその件数も消えます。</p>
+    <div class="actions"><button type="submit">項目を反映</button><button type="reset">初期値に戻す</button></div>
+  </form>
+  <div class="counter-actions no-print">
+    <button type="button" id="undo" disabled>直前の操作を取り消す</button>
+    <button type="button" id="print">印刷 / PDF</button>
+    <button type="button" id="export">集計を書き出す（JSON）</button>
+  </div>
+  <p id="status" role="status" class="no-print"></p>
+  <section id="preview" class="sheet">
+    <h2>集計結果</h2>
+    <table><thead><tr><th scope="col">項目</th><th scope="col">件数</th><th scope="col">割合</th><th scope="col" class="no-print">操作</th></tr></thead>
+    <tbody id="results"></tbody>
+    <tfoot><tr><th scope="row">合計</th><td id="total"></td><td></td><td class="no-print"></td></tr></tfoot></table>
+  </section>
+</main>
+</body></html>

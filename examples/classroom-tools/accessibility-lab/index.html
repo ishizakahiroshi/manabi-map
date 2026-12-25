@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ja"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>伝わり方の実験 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../digital-lab.css">
+  <script defer src="../digital-lab.js"></script><script defer src="lab.js"></script>
+</head><body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>伝わり方の実験</h1><p>同じ状態を色・文字・記号で表し、ボタン名や操作方法が見つけやすさにどう関わるか試しましょう。</p></header>
+<form class="no-print"><div class="fields"><label>連絡表示<select id="state"><option value="ready">準備中</option><option value="done">完了</option></select></label><label>表示の手がかり<select id="cue"><option value="color">色のみの見本</option><option value="both" selected>色・形・文字の見本</option></select></label><label>ボタンの見える名前<select id="labelKind"><option value="vague">曖昧な名前</option><option value="clear" selected>動作の分かる名前</option></select></label></div>
+<div class="actions"><button type="submit">実行</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+<p id="status" role="status"></p></form>
+<article class="sheet roster lab" aria-label="実験結果"><h2>伝わり方の実験</h2><div id="result"></div></article>
+</main></body></html>

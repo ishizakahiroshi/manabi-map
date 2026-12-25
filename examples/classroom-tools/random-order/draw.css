@@ -1,0 +1,4 @@
+#names { display: block; width: 100%; margin-top: .3rem; }
+#history { padding-inline-start: 2.7rem; }
+#history li { padding: .35rem .5rem; border-bottom: 1px solid #d5ded7; overflow-wrap: anywhere; break-inside: avoid; }
+#history li::marker { font-weight: bold; }

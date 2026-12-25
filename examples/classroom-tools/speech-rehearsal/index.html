@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>発表練習タイマー | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <link rel="stylesheet" href="speech.css">
+  <script defer src="speech.js"></script>
+</head>
+<body><main>
+  <header class="no-print"><a href="../index.html">教室の道具</a><h1>発表練習タイマー</h1><p>原稿を見ながら発表を練習し、目標時間との差を確かめます。残したい回だけ記録に追加できます。</p></header>
+  <form class="no-print" id="settings">
+    <div class="fields">
+      <label class="wide">読み上げる原稿（任意・最大1万字）<textarea id="script" rows="5" maxlength="10000" placeholder="発表で話したいことを入力"></textarea></label>
+      <label>目標時間（秒・1〜7200）<input id="goal" type="number" min="1" max="7200" step="1" required value="180"></label>
+    </div>
+    <div class="actions">
+      <button type="submit" id="start">練習を開始</button>
+      <button type="button" id="pause" disabled>一時停止</button>
+      <button type="button" id="stop" disabled>終了</button>
+      <button type="button" id="clear" disabled>この回をリセット</button>
+    </div>
+    <p id="status" role="status">開始すると経過時間を計ります。</p>
+  </form>
+  <section class="sheet" id="preview">
+    <h2>練習の結果</h2>
+    <dl><div><dt>経過時間</dt><dd id="elapsed" role="timer">0:00</dd></div><div><dt>目標との差</dt><dd id="difference">—</dd></div></dl>
+    <section id="manuscript" hidden><h3>原稿</h3><p id="reading"></p></section>
+    <h3>今回の練習記録</h3>
+    <p id="empty">記録はまだありません。</p>
+    <table id="records" hidden><thead><tr><th scope="col">回</th><th scope="col">目標</th><th scope="col">経過</th><th scope="col">目標との差</th></tr></thead><tbody></tbody></table>
+    <div class="actions no-print"><button id="save" type="button" disabled>この回を記録</button>
+      <button id="export" type="button" disabled>記録を書き出す（JSON）</button><button id="print" type="button">印刷 / PDF</button></div>
+    <p class="no-print">記録はこのページを閉じるまで残ります。保存するには書き出してください。</p>
+  </section>
+</main></body></html>

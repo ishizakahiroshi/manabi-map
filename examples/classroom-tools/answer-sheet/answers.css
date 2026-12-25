@@ -1,0 +1,20 @@
+.answer-sheet { padding: 1rem; }
+.answer-sheet header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .3rem 1rem; }
+.answer-sheet h2 { margin: 0; }
+.answer-sheet header span { border-bottom: 1px solid; }
+.answer-sheet ol { padding: 0; margin: 1rem 0; list-style: none; }
+.answer-sheet li { display: grid; grid-template-columns: 2.5em 1fr; border-top: 1px solid #84978c; align-items: stretch; }
+.answer-sheet b { align-self: start; padding: .25em; }
+.response { display: flex; align-items: center; justify-content: space-evenly; }
+.choice li { min-height: 2rem; }
+.response span { border: 1px solid #65796e; border-radius: 50%; width: 1.35em; height: 1.35em; text-align: center; line-height: 1.2; }
+.short li { min-height: 3rem; }
+.long li { min-height: 8rem; }
+.short .response, .long .response { margin: .35rem; border: 1px solid #84978c; }
+footer { text-align: right; font-size: .85rem; }
+@media print {
+  .answer-sheet { padding: 0; break-inside: avoid; }
+  .choice li { height: 9mm; }
+  .short li { height: 15mm; }
+  .long li { height: 55mm; }
+}

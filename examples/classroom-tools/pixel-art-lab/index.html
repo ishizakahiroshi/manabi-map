@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ja"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ドット絵と情報量 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../digital-lab.css">
+  <script defer src="../digital-lab.js"></script><script defer src="lab.js"></script>
+</head><body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>ドット絵と情報量</h1><p>マスの大きさと使う色の数を選び、色を選んでマスを塗りましょう。矢印キーでマスを移動できます。</p></header>
+<form class="no-print"><div class="fields"><label>横のマス数<input id="w" type="number" min="1" max="32" value="2" required></label><label>縦のマス数<input id="h" type="number" min="1" max="32" value="2" required></label><label>パレットの色数<input id="count" type="number" min="1" max="16" value="2" required></label><div class="wide"><label>使う色<select id="ink"></select></label></div></div>
+<div class="actions"><button type="submit">実行</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+<p id="status" role="status"></p></form>
+<article class="sheet roster lab" aria-label="実験結果"><h2>ドット絵と情報量</h2><div id="result"></div></article>
+</main></body></html>

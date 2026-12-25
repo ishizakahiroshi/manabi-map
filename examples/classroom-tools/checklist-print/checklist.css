@@ -1,0 +1,14 @@
+#sheet-title, .item-text { overflow-wrap: anywhere; }
+#items { margin: 0; padding: 0; list-style: none; }
+#items li { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .5rem 0; border-top: 1px solid #bfcec4; break-inside: avoid; }
+.item-label, .print-option { display: flex; flex-direction: row; align-items: baseline; justify-content: start; gap: .5rem; }
+.item-label { flex: 1 1 12rem; min-width: 0; cursor: pointer; }
+.item-label input { flex: none; }
+.item-controls { display: flex; flex-wrap: wrap; gap: .25rem; }
+.item-controls button { padding: .3rem .6rem; }
+.print-option { margin: 1rem 0 .5rem; }
+.paper-mark { display: none; }
+@media print {
+  .item-label input { display: none; }
+  .paper-mark { display: inline; }
+}

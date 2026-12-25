@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ja"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>数を探す手順 | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css"><link rel="stylesheet" href="../digital-lab.css">
+  <script defer src="../digital-lab.js"></script><script defer src="lab.js"></script>
+</head><body><main>
+<header class="no-print"><a href="../index.html">教室の道具</a><h1>数を探す手順</h1><p>線形探索と二分探索で、どの場所を順番に調べるかを比較します。同じ値が複数あるときは先頭の位置を答えます。</p></header>
+<form class="no-print"><div class="fields"><label class="wide">数列（整数100個まで）<input id="values" maxlength="900" value="1 2 2 3"></label><label>探す数<input id="target" type="number" min="-100000" max="100000" value="2" required></label><label>探し方<select id="kind"><option value="linear">線形探索</option><option value="binary">二分探索（昇順）</option></select></label></div>
+<div class="actions"><button type="submit">実行</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+<p id="status" role="status"></p></form>
+<article class="sheet roster lab" aria-label="実験結果"><h2>数を探す手順</h2><div id="result"></div></article>
+</main></body></html>

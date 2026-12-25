@@ -1,0 +1,7 @@
+.plan-sheet { padding: 1rem; }
+.plan-sheet h2 { margin: 0; overflow-wrap: anywhere; }
+.plan-sheet p { overflow-wrap: anywhere; }
+.plan-sheet table { width: 100%; border-collapse: collapse; }
+.plan-sheet th, .plan-sheet td { padding: .45rem; text-align: start; border: 1px solid #98afa5; overflow-wrap: anywhere; }
+.plan-sheet th { background: #f1f6f3; }
+@media print { .plan-sheet { padding: 0; } .plan-sheet tr { break-inside: avoid; } }

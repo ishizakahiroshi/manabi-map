@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>班分け | 教室の道具</title>
+  <link rel="stylesheet" href="../tools.css">
+  <script defer src="../rosters.js"></script>
+  <script defer src="../form.js"></script>
+</head>
+<body data-tool="group-maker">
+<main>
+  <header class="no-print"><a href="../index.html">教室の道具</a><h1>班分け</h1><p>参加者と班数を入力すると、人数差が1人以内の班一覧を作れます。</p></header>
+  <form class="no-print">
+    <div class="fields"><label class="wide">参加者（1行に1人、最大120人）<textarea id="names" required rows="5" maxlength="6000">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23</textarea></label>
+      <label>班数<input id="groups" type="number" required min="1" max="120" value="5"></label>
+      <label>分け方<select id="order"><option value="shuffle">シャッフル</option><option value="listed">名簿順</option></select></label>
+      <label>シャッフル用の番号（同じ番号で再現）<input id="seed" type="number" required min="0" max="4294967295" value="1"></label></div>
+    <div class="actions"><button type="submit">作成</button><button type="reset">初期値に戻す</button><button type="button" id="print">印刷 / PDF</button></div>
+    <p id="status" role="status"></p>
+  </form>
+  <div id="preview" aria-label="印刷プレビュー" role="region"></div>
+</main>
+</body>
+</html>
