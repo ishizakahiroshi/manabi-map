@@ -92,7 +92,7 @@ export function CityPage({ userData }: Props) {
       setError(null)
       setSchools([])
       setCityCounts(null)
-      lastKey.current = key
+      lastKey.current = null
     }
     let cancelled = false
     void loadPrefIndex(slug)
@@ -104,6 +104,7 @@ export function CityPage({ userData }: Props) {
             .filter((entry) => entry.c === city)
             .map((entry) => expandPrefSchool(entry, pref.name)),
         )
+        lastKey.current = key
         setLoading(false)
         setError(null)
       })
