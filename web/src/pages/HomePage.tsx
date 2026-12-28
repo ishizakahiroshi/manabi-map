@@ -42,7 +42,7 @@ export function HomePage() {
   const [selected, setSelected] = useState<(HomeLocation & { source: string }) | null>(null)
   const [indexes, setIndexes] = useState<SearchIndexes | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const lastQuery = useRef('')
+  const searchId = useRef(0)
 
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current)
@@ -67,34 +67,35 @@ export function HomePage() {
 
   const onQueryInput = (v: string) => {
     setQ(v)
-    setSelected(null)
-    setSearchError(false)
+    const query = v.trim()
+    if (query && query === q.trim() && !searchError) return
+    // 次の検索を待つ間と、消して同じ語を入れ直した後も、前の応答は使わない。
+    const id = ++searchId.current
     if (timer.current) clearTimeout(timer.current)
-    if (!v.trim()) {
+    setSelected(null)
+    setCandidates(null)
+    setSearching(false)
+    setSearchError(false)
+    if (!query) {
       setHint(null)
-      setCandidates(null)
-      // 残すと同一文字列の再入力が runSearch の重複ガードに飲まれて「検索中…」のまま止まる
-      lastQuery.current = ''
       return
     }
-    const local = parsePostal(v.trim())
+    const local = parsePostal(query)
     if (local) {
       setHint({ text: t('home.searchPostal', { label: local.label }), tone: 'ok' })
       setSelected({ label: `〒${v.replace(/[^0-9-]/g, '')} ${local.label}`, lat: local.lat, lng: local.lng, source: 'postal' })
     } else {
       setHint({ text: t('home.searching'), tone: 'soft' })
     }
-    timer.current = setTimeout(() => void runSearch(v.trim()), 400)
+    timer.current = setTimeout(() => void runSearch(query, id), 400)
   }
 
-  const runSearch = async (query: string) => {
-    if (query === lastQuery.current) return
-    lastQuery.current = query
+  const runSearch = async (query: string, id: number) => {
+    if (id !== searchId.current) return
     setSearching(true)
     try {
       const items = await geocodeSearch(query)
-      // 完了時に最新クエリでなければ捨てる（遅いレスポンスによる候補上書き防止）
-      if (query !== lastQuery.current) return
+      if (id !== searchId.current) return
       setCandidates(items)
       setSearchError(false)
       // 郵便番号でも、候補（Nominatim の正確地点）が取れたら暫定の県中心から着地点を格上げする。
@@ -105,16 +106,12 @@ export function HomePage() {
         setHint((h) => (h && h.tone === 'soft' ? null : h))
       }
     } catch {
-      if (query !== lastQuery.current) return
+      if (id !== searchId.current) return
       setCandidates(null)
       setSearchError(true)
       setHint((h) => (h && h.tone === 'soft' ? null : h))
-      // 同一文字列での再試行を許す（失敗後に lastQuery が残るとリトライ不能になる）
-      lastQuery.current = ''
     } finally {
-      if (query === lastQuery.current || lastQuery.current === '') {
-        setSearching(false)
-      }
+      if (id === searchId.current) setSearching(false)
     }
   }
 
@@ -123,15 +120,7 @@ export function HomePage() {
     setHint({ text: t('home.searchOk', { label: c.label }), tone: 'ok' })
   }
 
-  const clearQuery = () => {
-    if (timer.current) clearTimeout(timer.current)
-    setQ('')
-    setHint(null)
-    setCandidates(null)
-    setSelected(null)
-    setSearchError(false)
-    lastQuery.current = ''
-  }
+  const clearQuery = () => onQueryInput('')
 
   const useGeolocation = () => {
     if (!navigator.geolocation) {

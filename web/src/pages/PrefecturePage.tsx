@@ -137,7 +137,7 @@ export function PrefecturePage({ userData }: Props) {
   const [loading, setLoading] = useState(() => boot.cityOrder == null)
   const [error, setError] = useState<string | null>(null)
   const contentRef = useRef<HTMLElement>(null)
-  const storedViewStateRef = useRef<PrefViewState | null>(null)
+  const [storedViewState, setStoredViewState] = useState<PrefViewState | null>(null)
   const viewStateSlugRef = useRef(slug)
   const restoredFor = useRef<string | null>(null)
   const scrollFrameRef = useRef<number | null>(null)
@@ -172,7 +172,7 @@ export function PrefecturePage({ userData }: Props) {
       setError(null)
       setPrefSchools([])
       setCityOrder(null)
-      lastPrefSlug.current = slug
+      lastPrefSlug.current = null
     }
     let cancelled = false
     void loadPrefIndex(slug)
@@ -180,6 +180,7 @@ export function PrefecturePage({ userData }: Props) {
         if (cancelled) return
         setPrefSchools(expandPrefIndex(payload, pref.name))
         setCityOrder(payload.cities)
+        lastPrefSlug.current = slug
         setLoading(false)
         setError(null)
       })
@@ -201,7 +202,7 @@ export function PrefecturePage({ userData }: Props) {
   // 開閉・スクロール位置は effect で復元（初回 render では触らない）
   useEffect(() => {
     const state = readPrefViewState(slug)
-    storedViewStateRef.current = state
+    setStoredViewState(state)
     setOpenCities(new Set(state.open))
     preferStoredScroll.current = navigationType === 'POP' && state.scroll > 0
   }, [slug, navigationType])
@@ -306,26 +307,27 @@ export function PrefecturePage({ userData }: Props) {
 
   // 市区町村の開閉状態を、現在のスクロール位置と一緒に県別へ保存する
   useEffect(() => {
-    if (!pref || viewStateSlugRef.current !== slug) return
+    // 開閉状態を反映する前に空の初期値を書き戻すと、effect の再実行で保存値が消える。
+    if (!pref || viewStateSlugRef.current !== slug || !storedViewState) return
     const currentScroll = contentRef.current?.scrollTop
-    const storedScroll = storedViewStateRef.current?.scroll ?? 0
     // 復元を待たない経路（hash 着地）と、復元が済んだ後は現在位置。
     // 復元前に保存すると、まだ 0 のスクロール位置で保存値を潰してしまう。
     const scroll =
-      skipScrollRestore || restoredFor.current === pref.slug ? currentScroll ?? 0 : storedScroll
+      skipScrollRestore || restoredFor.current === pref.slug ? currentScroll ?? 0 : storedViewState.scroll
     savePrefViewState(pref.slug, openCities, scroll)
-  }, [skipScrollRestore, openCities, pref, slug])
+  }, [skipScrollRestore, openCities, pref, slug, storedViewState])
 
   // 保存済みスクロール位置は、一覧が描画されてから一度だけ復元する
   useEffect(() => {
     if (
       !pref ||
       viewStateSlugRef.current !== slug ||
+      !storedViewState ||
       groups.length === 0 ||
       skipScrollRestore ||
       restoredFor.current === pref.slug
     ) return
-    const savedScroll = storedViewStateRef.current?.scroll ?? 0
+    const savedScroll = storedViewState.scroll
     const frame = requestAnimationFrame(() => {
       const content = contentRef.current
       if (!content) return
@@ -334,7 +336,7 @@ export function PrefecturePage({ userData }: Props) {
       savePrefViewState(pref.slug, openCitiesRef.current, savedScroll)
     })
     return () => cancelAnimationFrame(frame)
-  }, [groups.length, skipScrollRestore, pref, slug])
+  }, [groups.length, skipScrollRestore, pref, slug, storedViewState])
 
   useEffect(() => {
     return () => {
@@ -352,8 +354,6 @@ export function PrefecturePage({ userData }: Props) {
   }
 
   if (!pref) return <NotFoundPage />
-
-  const shownCount = prefSchools.filter(chips.matches).length
 
   // 校名しぼりこみ。見出し（市区町村名）にも当てるので「文京」で文京区の 25 校がまとめて出る。
   const matchesQuery = createPrefPageMatcher(q, pref.name)
@@ -511,7 +511,7 @@ export function PrefecturePage({ userData }: Props) {
               active={chips.active}
               showsDept={chips.showsDept}
               total={prefSchools.length}
-              shown={shownCount}
+              shown={queryHits}
               onClear={chips.clear}
             />
 

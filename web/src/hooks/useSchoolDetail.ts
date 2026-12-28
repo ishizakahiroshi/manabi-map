@@ -148,39 +148,36 @@ export function useSchoolDetail(id: string | null): SchoolDetailState {
   // /school-data/<id>.json 側**とし、hydration 後に必ず取り直して上書きする。
   // 値が同じなら React が bail out する。
   const [fetched, setFetched] = useState<FetchedDetail | null>(() => initialDetail(id))
-  const [fetching, setFetching] = useState(false)
-  const [fallback, setFallback] = useState(false)
+  const [fallbackId, setFallbackId] = useState<string | null>(null)
+  const fallback = id != null && fallbackId === id
   const cache = useSchoolsCache()
-  // 直前に表示していた id。切り替わったときだけ fetched をクリアする
-  // （単純に毎 effect で setFetched(null) すると埋め込み直後に読み込み中へ戻る）。
-  const lastId = useRef<string | null>(fetched?.school.id ?? null)
+  // 取得を始めただけの学校は、再取得に失敗しても表示を保てる学校には含めない。
+  const loadedId = useRef(fetched?.school.id ?? null)
 
   useEffect(() => {
     if (!id || !SCHOOL_ID_PATTERN.test(id)) return
-    const idChanged = lastId.current !== id
-    if (idChanged) {
+    const hasDetail = loadedId.current === id
+    if (!hasDetail) {
       setFetched(null)
-      setFallback(false)
-      lastId.current = id
+      setFallbackId(null)
+      loadedId.current = null
     }
     let cancelled = false
-    setFetching(true)
     void (async () => {
       try {
         const result = await fetchSingleSchool(id)
         if (cancelled) return
+        loadedId.current = id
         setFetched(result)
-        setFallback(false)
+        setFallbackId(null)
       } catch {
         if (cancelled) return
         // 単体 JSON が無い / 壊れている環境は全件ロードへフォールバックする。
         // ただし埋め込みで既に描けている id の取り直し失敗では画面を潰さない。
-        if (idChanged) {
-          setFallback(true)
+        if (!hasDetail) {
+          setFallbackId(id)
           void ensureSchoolsLoaded()
         }
-      } finally {
-        if (!cancelled) setFetching(false)
       }
     })()
     return () => {
@@ -197,10 +194,11 @@ export function useSchoolDetail(id: string | null): SchoolDetailState {
     return { school: null, extras: null, loading: false, notFound: true, error: null }
   }
   if (!fallback) {
+    const current = fetched?.school.id === id ? fetched : null
     return {
-      school: fetched?.school ?? null,
-      extras: fetched?.extras ?? null,
-      loading: fetching && fetched == null,
+      school: current?.school ?? null,
+      extras: current?.extras ?? null,
+      loading: current == null,
       notFound: false,
       error: null,
     }
