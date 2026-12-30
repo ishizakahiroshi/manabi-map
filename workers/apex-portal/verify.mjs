@@ -106,9 +106,17 @@ assert.match(html, /<footer>[\s\S]*<a href="https:\/\/ishizakahiroshi\.com\/">�
 assert.match(html, /<footer>[\s\S]*<a href="https:\/\/high-school\.manabi-map\.app\/legal\/sponsorship\/">スポンサー募集<\/a>/)
 assert.match(html, /<ul class="promises"[^>]*><li>どれも無料<\/li>/)
 assert.match(html, /<section id="news"[\s\S]*<time datetime="2026-11-13">/)
-// あなたの母校、当てます（2026-12-30）: トップのカードとお知らせの両方から atemasu へつなぐ
+// あなたの母校、当てます（2026-12-30）: トップの学ぶ欄のカード（まなメェ画像つき）とお知らせの両方から atemasu へつなぐ
+const allowedManameeImg = '<img src="https://atemasu.manabi-map.app/manamee-guide.jpg" alt="まなメェ" width="232" height="320" loading="lazy">'
 assert.ok(html.includes('<a class="primary" href="https://atemasu.manabi-map.app/">あなたの母校、当てますを開く →</a>'), '当てますへの入口が無い')
 assert.ok(html.includes('<img src="https://atemasu.manabi-map.app/manamee-guide.jpg" alt="まなメェ"'), '当てますカードにまなメェ画像が無い')
+{
+  const learn = html.slice(html.indexOf('<section id="learn"'), html.indexOf('</section>', html.indexOf('<section id="learn"')))
+  assert.ok(
+    learn.includes(`<article><span class="badge manamee">${allowedManameeImg}</span><h2>あなたの母校、当てます</h2>`),
+    '学ぶ欄の当てますカード内にまなメェ画像が無い',
+  )
+}
 assert.match(html, /<section id="news"[\s\S]*<time datetime="2026-12-30">2026\.12\.30<\/time><a href="https:\/\/atemasu\.manabi-map\.app\/">[^<]*あなたの母校、当てます[^<]*<\/a>/)
 assert.doesNotMatch(html, /<p class="lead">[^<]*かるた/)
 assert.doesNotMatch(html, /high-school\.manabi-map\.app\/legal\/privacy/)
@@ -126,18 +134,25 @@ assert.doesNotMatch(html, /high-school\.manabi-map\.app\/legal\/privacy/)
   assert.equal(redirect.status, 301); assert.equal(redirect.headers.get('location'), '/legal/privacy/')
   assert.match(await (await get('/sitemap.xml')).text(), /https:\/\/manabi-map\.app\/legal\/privacy\//)
 }
-// 絵とロゴは HTML の中の SVG だけで描く（CSP は default-src 'none'）。<use> の参照先がすべて同じ HTML にあること
+// 絵とロゴは HTML の中の SVG で描き、外部画像は当てますカードのまなメェ 1 件だけを許す。<use> の参照先がすべて同じ HTML にあること
 assert.match(html, /<symbol id="brand-mark" viewBox="[\d\s.-]+">/)
 const used = [...html.matchAll(/<use\b[^>]*\shref="([^"]*)"/g)].map((m) => m[1])
 assert.ok(used.length > 0)
 for (const ref of used) assert.ok(/^#[\w-]+$/.test(ref) && html.includes(` id="${ref.slice(1)}"`), `<use> の参照先が無い: ${ref}`)
-assert.doesNotMatch(html, /<script|<img\b|<link\b[^>]*stylesheet|url\(\s*["']?(?:https?:|\/\/|data:)/i)
-// タブのアイコンは HTML に埋め込み、CSP は埋め込んだ画像（data:）だけを許す。通信で取りに行く画像は止めたまま
+const imgs = [...html.matchAll(/<img\b[^>]*>/gi)].map((m) => m[0])
+assert.deepEqual(imgs, [allowedManameeImg], '許可されたまなメェ画像以外の <img> がある')
+assert.doesNotMatch(
+  html.replace(allowedManameeImg, ''),
+  /<script|<img\b|<image\b|<feimage\b|<picture\b|<source\b|<input\b|<link\b[^>]*stylesheet|url\(\s*["']?(?:https?:|\/\/|data:)|image-set\(/i,
+)
+// タブのアイコンは HTML に埋め込み、CSP の img-src は data: とまなメェ画像の配信元（https://atemasu.manabi-map.app）だけを許す
 // スクリプトと通信は、Cloudflare Web Analytics の読み込み元と送信先だけを許す。HTML 自身にはスクリプトを書かない（上の検査）
 const csp = response.headers.get('content-security-policy')
-assert.equal(csp, "default-src 'none'; script-src https://static.cloudflareinsights.com; connect-src https://manabi-map.app/cdn-cgi/rum https://cloudflareinsights.com; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'")
+assert.equal(csp, "default-src 'none'; script-src https://static.cloudflareinsights.com; connect-src https://manabi-map.app/cdn-cgi/rum https://cloudflareinsights.com; img-src data: https://atemasu.manabi-map.app; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'")
+assert.equal(response.headers.get('referrer-policy'), 'no-referrer')
 const directive = (name) => csp.split('; ').find((part) => part.startsWith(`${name} `)) ?? ''
 for (const name of ['script-src', 'connect-src']) assert.doesNotMatch(directive(name), /'self'|'unsafe-inline'|'unsafe-eval'|\*|data:|blob:/, `${name} を広げない`)
+assert.doesNotMatch(directive('img-src'), /'self'|'unsafe-inline'|'unsafe-eval'|\*|blob:|(?:^|\s)https?:(?:\s|$)/, 'img-src を広げない')
 assert.match(html, /<link rel="icon" type="image\/png" sizes="32x32" href="data:image\/png;base64,[A-Za-z0-9+/]+=*">/)
 assert.match(html, /<link rel="icon" type="image\/svg\+xml" sizes="any" href="data:image\/svg\+xml;base64,[A-Za-z0-9+/]+=*">/)
 assert.doesNotMatch(html, /<link rel="[^"]*icon[^"]*"[^>]*href="(?!data:)/)
