@@ -106,6 +106,9 @@ assert.match(html, /<footer>[\s\S]*<a href="https:\/\/ishizakahiroshi\.com\/">�
 assert.match(html, /<footer>[\s\S]*<a href="https:\/\/high-school\.manabi-map\.app\/legal\/sponsorship\/">スポンサー募集<\/a>/)
 assert.match(html, /<ul class="promises"[^>]*><li>どれも無料<\/li>/)
 assert.match(html, /<section id="news"[\s\S]*<time datetime="2026-11-13">/)
+// あなたの母校、当てます（2026-12-30）: トップのカードとお知らせの両方から atemasu へつなぐ
+assert.ok(html.includes('<a class="primary" href="https://atemasu.manabi-map.app/">あなたの母校、当てますを開く →</a>'), '当てますへの入口が無い')
+assert.match(html, /<section id="news"[\s\S]*<time datetime="2026-12-30">2026\.12\.30<\/time><a href="https:\/\/atemasu\.manabi-map\.app\/">[^<]*あなたの母校、当てます[^<]*<\/a>/)
 assert.doesNotMatch(html, /<p class="lead">[^<]*かるた/)
 assert.doesNotMatch(html, /high-school\.manabi-map\.app\/legal\/privacy/)
 {

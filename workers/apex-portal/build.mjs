@@ -46,6 +46,8 @@ const pageList = (app) => app.pages.length === 0 ? ''
   : `<ul class="deep" aria-label="${app.name}のページ">${app.pages.map(([label, url]) => `<li><a href="${url}">${label}</a></li>`).join('')}</ul>`
 const cards = learningApps.map((app) => `<article data-subject="${app.subject}">${badge(app.pin)}<h2>${app.name}</h2><p>${app.text}</p>${pageList(app)}<a class="primary" href="${app.url}">${app.name}を開く →</a></article>`).join('')
   + `<article>${badge('karuta')}<h2>郷土かるた</h2><p>地域のことばや文化に親しむ教材。</p><span class="state">準備中</span></article>`
+  // あなたの母校、当てます（2026-12-30 本人決定でトップへ入口を追加）。高校・中学校を選んで、質問に答えると母校を当てる小さな実験
+  + `<article><h2>あなたの母校、当てます</h2><p>質問に答えていくと、まなメェがあなたの高校・中学校を当てます。</p><a class="primary" href="https://atemasu.manabi-map.app/">あなたの母校、当てますを開く →</a></article>`
 // 学校の種類は、学校入口（school.manabi-map.app）を経由せず、ここから直接それぞれの行き先へ送る（2026-11-12 本人の案）。
 // 種類と行き先は学校入口の一覧と同じにする。学校入口の種類が増減したら、ここも合わせる
 const schoolKinds = [
@@ -96,6 +98,7 @@ const values = {
 const promises = '<ul class="promises" aria-label="使う前に"><li>どれも無料</li><li>会員登録なし</li><li>お気に入りや学習の記録は、お使いの端末の中に保存</li></ul>'
 // 更新情報。新しい順に足す。日付は公開した日（build.mjs のコメント・ops の証拠と同じ）
 const news = [
+  ['2026-12-30', '質問に答えると母校を当てる「あなたの母校、当てます」を公開しました。', 'https://atemasu.manabi-map.app/'],
   ['2026-11-14', '都道府県の場所・形・県庁所在地を学ぶ「たねにほん」を公開しました。', 'https://nihon.manabi-map.app/'],
   ['2026-11-14', '社会の「たねちず」・算数の「たねさんすう」・情報の「たねデジ」を公開しました。', '/#learn'],
   ['2026-11-13', '英単語を学ぶ「たねワード」を公開しました。', 'https://english.manabi-map.app/'],
