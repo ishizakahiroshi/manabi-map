@@ -48,6 +48,8 @@ const cards = learningApps.map((app) => `<article data-subject="${app.subject}">
   + `<article>${badge('karuta')}<h2>郷土かるた</h2><p>地域のことばや文化に親しむ教材。</p><span class="state">準備中</span></article>`
   // あなたの母校、当てます（2026-12-30 本人決定でトップへ入口を追加）。高校・中学校を選んで、質問に答えると母校を当てる小さな実験
   + `<article><span class="badge manamee"><img src="https://atemasu.manabi-map.app/manamee-guide.jpg" alt="まなメェ" width="232" height="320" loading="lazy"></span><h2>あなたの母校、当てます</h2><p>質問に答えていくと、まなメェがあなたの高校・中学校を当てます。</p><a class="primary" href="https://atemasu.manabi-map.app/">あなたの母校、当てますを開く →</a></article>`
+  // Muse! 風呂マップ（2026-12-31 本人決定でトップへ入口を追加）。群馬の日帰り風呂と温泉街の歴史。ホーム画面追加・オフライン対応
+  + `<article><span class="badge manamee"><img src="https://furo.manabi-map.app/icons/icon-512.png" alt="" width="512" height="512" loading="lazy"></span><h2>♨️ Muse! 風呂マップ</h2><p>群馬の日帰り風呂30件を地図で調べながら、温泉街の歴史を学べます。ホーム画面に追加でき、オフラインでも見られます。</p><a class="primary" href="https://furo.manabi-map.app/">♨️ Muse! 風呂マップを開く →</a></article>`
 // 学校の種類は、学校入口（school.manabi-map.app）を経由せず、ここから直接それぞれの行き先へ送る（2026-11-12 本人の案）。
 // 種類と行き先は学校入口の一覧と同じにする。学校入口の種類が増減したら、ここも合わせる
 const schoolKinds = [
@@ -98,6 +100,7 @@ const values = {
 const promises = '<ul class="promises" aria-label="使う前に"><li>どれも無料</li><li>会員登録なし</li><li>お気に入りや学習の記録は、お使いの端末の中に保存</li></ul>'
 // 更新情報。新しい順に足す。日付は公開した日（build.mjs のコメント・ops の証拠と同じ）
 const news = [
+  ['2026-12-31', '群馬の日帰り風呂と温泉街の歴史を調べられる「♨️ Muse! 風呂マップ」を公開しました。', 'https://furo.manabi-map.app/'],
   ['2026-12-30', '質問に答えると母校を当てる「あなたの母校、当てます」を公開しました。', 'https://atemasu.manabi-map.app/'],
   ['2026-11-14', '都道府県の場所・形・県庁所在地を学ぶ「たねにほん」を公開しました。', 'https://nihon.manabi-map.app/'],
   ['2026-11-14', '社会の「たねちず」・算数の「たねさんすう」・情報の「たねデジ」を公開しました。', '/#learn'],

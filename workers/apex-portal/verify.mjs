@@ -118,6 +118,17 @@ assert.ok(html.includes('<img src="https://atemasu.manabi-map.app/manamee-guide.
   )
 }
 assert.match(html, /<section id="news"[\s\S]*<time datetime="2026-12-30">2026\.12\.30<\/time><a href="https:\/\/atemasu\.manabi-map\.app\/">[^<]*あなたの母校、当てます[^<]*<\/a>/)
+// Muse! 風呂マップ（2026-12-31）: トップの学ぶ欄のカード（アイコン画像つき）とお知らせの両方から furo へつなぐ
+const allowedFuroImg = '<img src="https://furo.manabi-map.app/icons/icon-512.png" alt="" width="512" height="512" loading="lazy">'
+assert.ok(html.includes('<a class="primary" href="https://furo.manabi-map.app/">♨️ Muse! 風呂マップを開く →</a>'), '風呂マップへの入口が無い')
+{
+  const learn = html.slice(html.indexOf('<section id="learn"'), html.indexOf('</section>', html.indexOf('<section id="learn"')))
+  assert.ok(
+    learn.includes(`<article><span class="badge manamee">${allowedFuroImg}</span><h2>♨️ Muse! 風呂マップ</h2>`),
+    '学ぶ欄の風呂マップカード内にアイコン画像が無い',
+  )
+}
+assert.match(html, /<section id="news"[\s\S]*<time datetime="2026-12-31">2026\.12\.31<\/time><a href="https:\/\/furo\.manabi-map\.app\/">[^<]*風呂マップ[^<]*<\/a>/)
 assert.doesNotMatch(html, /<p class="lead">[^<]*かるた/)
 assert.doesNotMatch(html, /high-school\.manabi-map\.app\/legal\/privacy/)
 {
@@ -134,21 +145,21 @@ assert.doesNotMatch(html, /high-school\.manabi-map\.app\/legal\/privacy/)
   assert.equal(redirect.status, 301); assert.equal(redirect.headers.get('location'), '/legal/privacy/')
   assert.match(await (await get('/sitemap.xml')).text(), /https:\/\/manabi-map\.app\/legal\/privacy\//)
 }
-// 絵とロゴは HTML の中の SVG で描き、外部画像は当てますカードのまなメェ 1 件だけを許す。<use> の参照先がすべて同じ HTML にあること
+// 絵とロゴは HTML の中の SVG で描き、外部画像は当てますカードのまなメェと風呂マップカードのアイコンの 2 件だけを許す。<use> の参照先がすべて同じ HTML にあること
 assert.match(html, /<symbol id="brand-mark" viewBox="[\d\s.-]+">/)
 const used = [...html.matchAll(/<use\b[^>]*\shref="([^"]*)"/g)].map((m) => m[1])
 assert.ok(used.length > 0)
 for (const ref of used) assert.ok(/^#[\w-]+$/.test(ref) && html.includes(` id="${ref.slice(1)}"`), `<use> の参照先が無い: ${ref}`)
 const imgs = [...html.matchAll(/<img\b[^>]*>/gi)].map((m) => m[0])
-assert.deepEqual(imgs, [allowedManameeImg], '許可されたまなメェ画像以外の <img> がある')
+assert.deepEqual(imgs, [allowedManameeImg, allowedFuroImg], '許可された画像以外の <img> がある')
 assert.doesNotMatch(
-  html.replace(allowedManameeImg, ''),
+  html.replace(allowedManameeImg, '').replace(allowedFuroImg, ''),
   /<script|<img\b|<image\b|<feimage\b|<picture\b|<source\b|<input\b|<link\b[^>]*stylesheet|url\(\s*["']?(?:https?:|\/\/|data:)|image-set\(/i,
 )
-// タブのアイコンは HTML に埋め込み、CSP の img-src は data: とまなメェ画像の配信元（https://atemasu.manabi-map.app）だけを許す
+// タブのアイコンは HTML に埋め込み、CSP の img-src は data: とまなメェ画像・風呂マップアイコンの配信元だけを許す
 // スクリプトと通信は、Cloudflare Web Analytics の読み込み元と送信先だけを許す。HTML 自身にはスクリプトを書かない（上の検査）
 const csp = response.headers.get('content-security-policy')
-assert.equal(csp, "default-src 'none'; script-src https://static.cloudflareinsights.com; connect-src https://manabi-map.app/cdn-cgi/rum https://cloudflareinsights.com; img-src data: https://atemasu.manabi-map.app; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'")
+assert.equal(csp, "default-src 'none'; script-src https://static.cloudflareinsights.com; connect-src https://manabi-map.app/cdn-cgi/rum https://cloudflareinsights.com; img-src data: https://atemasu.manabi-map.app https://furo.manabi-map.app; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'")
 assert.equal(response.headers.get('referrer-policy'), 'no-referrer')
 const directive = (name) => csp.split('; ').find((part) => part.startsWith(`${name} `)) ?? ''
 for (const name of ['script-src', 'connect-src']) assert.doesNotMatch(directive(name), /'self'|'unsafe-inline'|'unsafe-eval'|\*|data:|blob:/, `${name} を広げない`)
