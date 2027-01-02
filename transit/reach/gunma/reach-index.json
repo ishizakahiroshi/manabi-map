@@ -1,18 +1,18 @@
 {
   "format": "reach-index-1",
   "specVersion": "reach-spec-1",
-  "generation": 20261208,
-  "dataVersion": "2026-12-08",
-  "generatedAt": "2026-12-04T05:23:37.073Z",
+  "generation": 20270112,
+  "dataVersion": "2027-01-12",
+  "generatedAt": "2027-01-02T00:47:51.681Z",
   "prefecture": "gunma",
   "modes": [
     "bus"
   ],
   "representativeDay": {
-    "date": "2026-12-08",
+    "date": "2027-01-12",
     "weekday": "火"
   },
-  "validFrom": "2026-10-01",
+  "validFrom": "2026-12-28",
   "validTo": "2027-03-31",
   "sources": [
     {
@@ -134,7 +134,7 @@
       "w": 32,
       "cells": 721,
       "bytes": 202,
-      "bytesGzip": 200
+      "bytesGzip": 201
     },
     {
       "id": "1f45e633-f773-47f9-a4b1-09909dde15e2",
@@ -355,7 +355,7 @@
       "w": 57,
       "cells": 1267,
       "bytes": 366,
-      "bytesGzip": 336
+      "bytesGzip": 337
     },
     {
       "id": "64bafbe9-2a33-4ad8-9a5c-7d8f5c994b57",
@@ -602,7 +602,7 @@
       "w": 70,
       "cells": 901,
       "bytes": 249,
-      "bytesGzip": 259
+      "bytesGzip": 258
     },
     {
       "id": "950128da-1607-4878-8bc5-1cffd2b5935f",
@@ -758,7 +758,7 @@
       "w": 42,
       "cells": 913,
       "bytes": 288,
-      "bytesGzip": 273
+      "bytesGzip": 274
     },
     {
       "id": "bd030541-f13b-4b43-b095-461e9721fe91",
@@ -1070,7 +1070,7 @@
       "w": 68,
       "cells": 1303,
       "bytes": 306,
-      "bytesGzip": 313
+      "bytesGzip": 314
     },
     {
       "id": "f9c5ce5c-3422-4694-bc5e-108350ae728b",
